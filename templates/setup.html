@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Initial Setup — {{ app_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/pharmaguard-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts/inter.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="pg-login-page">
+    <!-- Left Visual Brand Panel -->
+    <section class="pg-login-visual">
+      <div>
+        <div class="d-flex align-items-center gap-3 mb-5">
+          <img src="{{ url_for('static', filename='images/pharmaguard-logo.svg') }}" alt="PharmaGuard logo" width="42" height="42">
+          <div>
+            <div class="fs-4 fw-bold text-white" style="letter-spacing:-0.02em;">PharmaGuard</div>
+            <div class="small" style="color:#8CB6AF;">Smart Stock. Safe Medicines. Smarter Pharmacy.</div>
+          </div>
+        </div>
+
+        <h1 class="fw-bold text-white mb-3" style="font-size:2rem; letter-spacing:-0.03em; max-width:440px; line-height:1.18;">
+          Set up your pharmacy administrator account.
+        </h1>
+        <p class="mb-4" style="color:#B4CFCB; max-width:420px; font-size:0.95rem;">
+          This one-time setup configures your primary administrator profile and pharmacy identity. Once completed, public registration is permanently disabled.
+        </p>
+
+        <div class="p-3 rounded-3 mb-3" style="background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); max-width:420px;">
+          <div class="d-flex gap-2 small mb-2 text-white fw-semibold">
+            <i class="bi bi-shield-lock text-success"></i> Security Checklist
+          </div>
+          <ul class="small mb-0 ps-3" style="color:#C5D6D4; line-height:1.7;">
+            <li>Requires your one-time <code>INITIAL_SETUP_TOKEN</code> from <code>.env</code></li>
+            <li>Passwords are hashed securely with Werkzeug</li>
+            <li>Only staff created by the Admin can access PharmaGuard</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-4 small pt-4" style="color:#8CB6AF; border-top:1px solid rgba(255,255,255,0.1);">
+        <span><i class="bi bi-check2-circle text-success me-1"></i> One-Time Setup</span>
+        <span><i class="bi bi-hospital text-info me-1"></i> Live SQLite Storage</span>
+        <span><i class="bi bi-lock text-warning me-1"></i> RBAC Ready</span>
+      </div>
+    </section>
+
+    <!-- Right Setup Form Panel -->
+    <section class="pg-login-form-side">
+      <div class="pg-login-card" style="max-width:480px;">
+        <div class="d-lg-none d-flex align-items-center gap-2 mb-3">
+          <img src="{{ url_for('static', filename='images/pharmaguard-logo.svg') }}" alt="PharmaGuard logo" width="34" height="34">
+          <span class="fs-5 fw-bold" style="color:var(--pg-forest);">PharmaGuard</span>
+        </div>
+
+        <h2 class="fs-4 fw-bold mb-1" style="letter-spacing:-0.02em;">First-Time Setup</h2>
+        <p class="text-secondary-pg small mb-3">Create the primary ADMIN account to initialize your pharmacy workspace.</p>
+
+        {% if token_missing %}
+        <div class="alert alert-warning small py-2 px-3 mb-3" role="alert">
+          <i class="bi bi-exclamation-triangle-fill me-1"></i>
+          <code>INITIAL_SETUP_TOKEN</code> is not configured in your <code>.env</code> file. Generate a random token, add it to <code>.env</code>, and restart the server.
+        </div>
+        {% endif %}
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'danger' else ('warning' if category == 'warning' else ('info' if category == 'info' else 'success')) }} py-2 px-3 small mb-2" role="alert">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('auth.setup') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label for="setup_token" class="form-label">One-Time Setup Token <span class="text-danger">*</span></label>
+            <input type="password"
+                   class="form-control"
+                   id="setup_token"
+                   name="setup_token"
+                   placeholder="Paste INITIAL_SETUP_TOKEN from .env"
+                   required
+                   autocomplete="off">
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-md-6">
+              <label for="full_name" class="form-label">Full Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="full_name" name="full_name" value="{{ form_data.full_name }}" placeholder="Dr. Priya Nair" required>
+            </div>
+            <div class="col-md-6">
+              <label for="pharmacy_name" class="form-label">Pharmacy Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="pharmacy_name" name="pharmacy_name" value="{{ form_data.pharmacy_name }}" placeholder="GreenCross Pharmacy" required>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-md-6">
+              <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+              <input type="email" class="form-control" id="email" name="email" value="{{ form_data.email }}" placeholder="admin@yourpharmacy.in" required autocomplete="email">
+            </div>
+            <div class="col-md-6">
+              <label for="phone" class="form-label">Phone Number <span class="text-danger">*</span></label>
+              <input type="tel" class="form-control" id="phone" name="phone" value="{{ form_data.phone }}" placeholder="+91 98765 43210" required>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-md-6">
+              <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="password" class="form-control" id="password" name="password" required autocomplete="new-password">
+                <button type="button" class="btn btn-outline-secondary" data-toggle-password="password" aria-label="Show password">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label for="confirm_password" class="form-label">Confirm Password <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="password" class="form-control" id="confirm_password" name="confirm_password" required autocomplete="new-password">
+                <button type="button" class="btn btn-outline-secondary" data-toggle-password="confirm_password" aria-label="Show confirm password">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="small text-secondary-pg mb-3" style="font-size:0.75rem;">
+            Use at least 8 characters with uppercase, lowercase, a number, and a special character.
+          </div>
+
+          <button type="submit" class="btn btn-pg-primary w-100 justify-content-center py-2" {% if token_missing %}disabled{% endif %}>
+            <i class="bi bi-shield-check"></i> Complete Setup &amp; Create Admin
+          </button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

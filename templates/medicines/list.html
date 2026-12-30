@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Medicines{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>Medicines</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">Medicine Catalog</h1>
+    <p class="pg-page-subtitle">{{ total_count }} medicine(s) matched · Sellable stock is computed dynamically from eligible batches.</p>
+  </div>
+  {% if is_admin %}
+  <a href="{{ url_for('medicines.add_medicine') }}" class="btn btn-pg-primary">
+    <i class="bi bi-plus-lg"></i> Add Medicine
+  </a>
+  {% endif %}
+</div>
+
+<div class="pg-card">
+  <form method="get" action="{{ url_for('medicines.list_medicines') }}" class="pg-filter-bar">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label mb-1">Search</label>
+        <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Name, generic, manufacturer...">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label mb-1">Category</label>
+        <select name="category" class="form-select form-select-sm">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label mb-1">Stock Status</label>
+        <select name="stock_status" class="form-select form-select-sm">
+          <option value="">All Levels</option>
+          {% for st in ('IN STOCK', 'LOW STOCK', 'OUT OF STOCK') %}
+          <option value="{{ st }}" {% if selected_stock_status == st %}selected{% endif %}>{{ st|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label mb-1">Record Status</label>
+        <select name="active" class="form-select form-select-sm">
+          <option value="all" {% if selected_active == 'all' %}selected{% endif %}>All</option>
+          <option value="active" {% if selected_active == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if selected_active == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-1 d-grid">
+        <button type="submit" class="btn btn-pg-primary btn-sm justify-content-center">Filter</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="pg-table-wrap">
+    {% if medicines %}
+    <table class="pg-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Medicine</th>
+          <th>Category</th>
+          <th>Manufacturer</th>
+          <th class="text-end">Price</th>
+          <th class="text-end">Sellable Stock</th>
+          <th>Stock Status</th>
+          <th>State</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in medicines %}
+        <tr>
+          <td class="text-secondary-pg tabular-nums">#{{ m.id }}</td>
+          <td>
+            <a href="{{ url_for('medicines.view_medicine', medicine_id=m.id) }}" class="fw-semibold text-dark">{{ m.name }}</a>
+            <div class="text-secondary-pg" style="font-size:0.76rem;">{{ m.generic_name }} · {{ m.strength }} · {{ m.dosage_form }}</div>
+          </td>
+          <td class="small">{{ m.category }}</td>
+          <td class="small">{{ m.manufacturer }}</td>
+          <td class="text-end tabular-nums fw-semibold">{{ m.selling_price_paise|inr }}</td>
+          <td class="text-end tabular-nums">
+            <span class="fw-bold">{{ m.sellable_stock }}</span>
+            <span class="text-secondary-pg small">/ {{ m.reorder_level }}</span>
+          </td>
+          <td>
+            <span class="pg-badge {{ 'badge-in-stock' if m.stock_status == 'IN STOCK' else ('badge-low-stock' if m.stock_status == 'LOW STOCK' else 'badge-out-of-stock') }}">
+              {{ m.stock_status }}
+            </span>
+          </td>
+          <td>
+            <span class="pg-badge {{ 'badge-active' if m.is_active else 'badge-inactive' }}">
+              {{ 'Active' if m.is_active else 'Inactive' }}
+            </span>
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('medicines.view_medicine', medicine_id=m.id) }}" class="btn btn-sm btn-pg-outline py-1 px-2" title="View details">
+              <i class="bi bi-eye"></i>
+            </a>
+            {% if is_admin %}
+            <a href="{{ url_for('medicines.edit_medicine', medicine_id=m.id) }}" class="btn btn-sm btn-pg-outline py-1 px-2" title="Edit">
+              <i class="bi bi-pencil"></i>
+            </a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="pg-empty-state">
+      <i class="bi bi-capsule-pill"></i>
+      <div class="fw-semibold mb-1">No medicines yet</div>
+      <div class="small mb-3">Add your first medicine to get started{% if search or selected_category or selected_stock_status %} or clear your active filters{% endif %}.</div>
+      {% if is_admin %}
+      <a href="{{ url_for('medicines.add_medicine') }}" class="btn btn-pg-primary btn-sm">
+        <i class="bi bi-plus-lg"></i> Add Your First Medicine
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if total_pages > 1 %}
+  <div class="d-flex justify-content-between align-items-center px-3 py-3 border-top">
+    <div class="small text-secondary-pg">Page {{ page }} of {{ total_pages }} ({{ total_count }} total)</div>
+    <nav aria-label="Medicine pagination">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('medicines.list_medicines', q=search, category=selected_category, stock_status=selected_stock_status, active=selected_active, page=page-1) }}">Previous</a>
+        </li>
+        {% for p in range(1, total_pages + 1) %}
+        <li class="page-item {% if p == page %}active{% endif %}">
+          <a class="page-link" href="{{ url_for('medicines.list_medicines', q=search, category=selected_category, stock_status=selected_stock_status, active=selected_active, page=p) }}">{{ p }}</a>
+        </li>
+        {% endfor %}
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('medicines.list_medicines', q=search, category=selected_category, stock_status=selected_stock_status, active=selected_active, page=page+1) }}">Next</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

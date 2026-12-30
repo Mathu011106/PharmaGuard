@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Suppliers{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>Suppliers</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">Suppliers</h1>
+    <p class="pg-page-subtitle">Manage pharmaceutical vendors and review batch purchase totals.</p>
+  </div>
+  {% if is_admin %}
+  <a href="{{ url_for('suppliers.add_supplier') }}" class="btn btn-pg-primary">
+    <i class="bi bi-plus-lg"></i> Add Supplier
+  </a>
+  {% endif %}
+</div>
+
+<div class="pg-card">
+  <form method="get" action="{{ url_for('suppliers.list_suppliers') }}" class="pg-filter-bar">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-7">
+        <label class="form-label mb-1">Search</label>
+        <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Company, contact person, phone, email...">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label mb-1">Status</label>
+        <select name="active" class="form-select form-select-sm">
+          <option value="all" {% if selected_active == 'all' %}selected{% endif %}>All</option>
+          <option value="active" {% if selected_active == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if selected_active == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-pg-primary btn-sm justify-content-center">Filter</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="pg-table-wrap">
+    {% if suppliers %}
+    <table class="pg-table">
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Contact Person</th>
+          <th>Phone / Email</th>
+          <th class="text-end">Medicines</th>
+          <th class="text-end">Batches</th>
+          <th class="text-end">Total Purchases</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in suppliers %}
+        <tr>
+          <td>
+            <a href="{{ url_for('suppliers.view_supplier', supplier_id=s.id) }}" class="fw-semibold text-dark">{{ s.company_name }}</a>
+            <div class="text-secondary-pg" style="font-size:0.75rem;">{{ s.address }}</div>
+          </td>
+          <td class="small">{{ s.contact_person }}</td>
+          <td class="small">
+            <div>{{ s.phone }}</div>
+            <div class="text-secondary-pg">{{ s.email }}</div>
+          </td>
+          <td class="text-end tabular-nums">{{ s.medicine_count }}</td>
+          <td class="text-end tabular-nums">{{ s.batch_count }}</td>
+          <td class="text-end tabular-nums fw-semibold">{{ s.total_purchase_paise|inr }}</td>
+          <td><span class="pg-badge {{ 'badge-active' if s.is_active else 'badge-inactive' }}">{{ 'Active' if s.is_active else 'Inactive' }}</span></td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('suppliers.view_supplier', supplier_id=s.id) }}" class="btn btn-sm btn-pg-outline py-1 px-2" title="View"><i class="bi bi-eye"></i></a>
+            {% if is_admin %}
+            <a href="{{ url_for('suppliers.edit_supplier', supplier_id=s.id) }}" class="btn btn-sm btn-pg-outline py-1 px-2" title="Edit"><i class="bi bi-pencil"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="pg-empty-state">
+      <i class="bi bi-truck"></i>
+      <div class="fw-semibold mb-1">No suppliers yet</div>
+      <div class="small mb-3">Register your first supplier to begin recording medicine batch purchases.</div>
+      {% if is_admin %}
+      <a href="{{ url_for('suppliers.add_supplier') }}" class="btn btn-pg-primary btn-sm">
+        <i class="bi bi-plus-lg"></i> Register Your First Supplier
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

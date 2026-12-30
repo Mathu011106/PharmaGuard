@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add Medicine' if mode == 'add' else 'Edit Medicine' }}{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <a href="{{ url_for('medicines.list_medicines') }}">Medicines</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>{{ 'Add Medicine' if mode == 'add' else 'Edit Medicine' }}</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">{{ 'Add New Medicine' if mode == 'add' else 'Edit Medicine' }}</h1>
+    <p class="pg-page-subtitle">Duplicate prevention checks Name + Strength + Dosage Form + Manufacturer (case and whitespace insensitive).</p>
+  </div>
+</div>
+
+<div class="pg-card" style="max-width: 780px;">
+  <div class="pg-card-body">
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="name" class="form-label">Medicine Name <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="name" name="name" value="{{ medicine.name }}" required placeholder="e.g. Dolo 650">
+        </div>
+        <div class="col-md-6">
+          <label for="generic_name" class="form-label">Generic Name <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="generic_name" name="generic_name" value="{{ medicine.generic_name }}" required placeholder="e.g. Paracetamol">
+        </div>
+
+        <div class="col-md-4">
+          <label for="strength" class="form-label">Strength <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="strength" name="strength" value="{{ medicine.strength }}" required placeholder="e.g. 650 mg">
+        </div>
+        <div class="col-md-4">
+          <label for="dosage_form" class="form-label">Dosage Form <span class="text-danger">*</span></label>
+          <select id="dosage_form" name="dosage_form" class="form-select" required>
+            <option value="">Select form...</option>
+            {% for df in dosage_forms %}
+            <option value="{{ df }}" {% if medicine.dosage_form == df %}selected{% endif %}>{{ df }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label for="category" class="form-label">Category <span class="text-danger">*</span></label>
+          <select id="category" name="category" class="form-select" required>
+            <option value="">Select category...</option>
+            {% for cat in categories %}
+            <option value="{{ cat }}" {% if medicine.category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label for="manufacturer" class="form-label">Manufacturer <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="manufacturer" name="manufacturer" value="{{ medicine.manufacturer }}" required placeholder="e.g. Micro Labs">
+        </div>
+        <div class="col-md-3">
+          <label for="selling_price" class="form-label">Selling Price (₹) <span class="text-danger">*</span></label>
+          <input type="number" step="0.01" min="0" class="form-control tabular-nums" id="selling_price" name="selling_price" value="{{ medicine.selling_price_input }}" required placeholder="0.00">
+        </div>
+        <div class="col-md-3">
+          <label for="reorder_level" class="form-label">Reorder Level <span class="text-danger">*</span></label>
+          <input type="number" min="0" step="1" class="form-control tabular-nums" id="reorder_level" name="reorder_level" value="{{ medicine.reorder_level }}" required>
+        </div>
+      </div>
+
+      <div class="alert alert-light border small text-secondary-pg mt-4 mb-3">
+        <i class="bi bi-info-circle me-1"></i>
+        Medicine stock quantities are never entered here. Add batches after creating the medicine so FEFO expiry tracking stays accurate.
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-pg-primary">
+          <i class="bi bi-check-lg"></i> {{ 'Save Medicine' if mode == 'add' else 'Update Medicine' }}
+        </button>
+        <a href="{{ url_for('medicines.list_medicines') }}" class="btn btn-pg-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Search: {{ query }}{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>Global Search</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">Search results for “{{ query }}”</h1>
+    <p class="pg-page-subtitle">
+      Found {{ medicines|length }} medicine(s), {{ batches|length }} batch(es), {{ suppliers|length }} supplier(s), and {{ sales|length }} invoice(s).
+    </p>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="pg-card h-100">
+      <div class="pg-card-header"><h2 class="pg-card-title">Medicines</h2></div>
+      <div class="pg-table-wrap">
+        {% if medicines %}
+        <table class="pg-table">
+          <thead><tr><th>Medicine</th><th>Category</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for m in medicines %}
+            <tr>
+              <td>
+                <a href="{{ url_for('medicines.view_medicine', medicine_id=m.id) }}" class="fw-semibold">{{ m.name }} {{ m.strength }}</a>
+                <div class="small text-secondary-pg">{{ m.generic_name }} · {{ m.manufacturer }}</div>
+              </td>
+              <td>{{ m.category }}</td>
+              <td><span class="pg-badge {{ 'badge-active' if m.is_active else 'badge-inactive' }}">{{ 'Active' if m.is_active else 'Inactive' }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="pg-empty-state py-4"><i class="bi bi-capsule"></i>No matching medicines.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="pg-card h-100">
+      <div class="pg-card-header"><h2 class="pg-card-title">Batches</h2></div>
+      <div class="pg-table-wrap">
+        {% if batches %}
+        <table class="pg-table">
+          <thead><tr><th>Batch</th><th>Expiry</th><th>Qty</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for b in batches %}
+            <tr>
+              <td>
+                <a href="{{ url_for('batches.view_batch', batch_id=b.id) }}" class="fw-semibold">{{ b.batch_number }}</a>
+                <div class="small text-secondary-pg">{{ b.medicine_name }}</div>
+              </td>
+              <td class="tabular-nums">{{ b.expiry_date }}</td>
+              <td class="tabular-nums">{{ b.available_quantity }}</td>
+              <td><span class="pg-badge badge-{{ b.status|lower }}">{{ b.status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="pg-empty-state py-4"><i class="bi bi-boxes"></i>No matching batches.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="pg-card h-100">
+      <div class="pg-card-header"><h2 class="pg-card-title">Suppliers</h2></div>
+      <div class="pg-table-wrap">
+        {% if suppliers %}
+        <table class="pg-table">
+          <thead><tr><th>Company</th><th>Contact</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for s in suppliers %}
+            <tr>
+              <td><a href="{{ url_for('suppliers.view_supplier', supplier_id=s.id) }}" class="fw-semibold">{{ s.company_name }}</a></td>
+              <td class="small">{{ s.contact_person }} · {{ s.phone }}</td>
+              <td><span class="pg-badge {{ 'badge-active' if s.is_active else 'badge-inactive' }}">{{ 'Active' if s.is_active else 'Inactive' }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="pg-empty-state py-4"><i class="bi bi-truck"></i>No matching suppliers.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="pg-card h-100">
+      <div class="pg-card-header"><h2 class="pg-card-title">Invoices</h2></div>
+      <div class="pg-table-wrap">
+        {% if sales %}
+        <table class="pg-table">
+          <thead><tr><th>Invoice</th><th>Date</th><th class="text-end">Total</th></tr></thead>
+          <tbody>
+            {% for s in sales %}
+            <tr>
+              <td><a href="{{ url_for('sales.invoice', sale_id=s.id) }}" class="fw-semibold">{{ s.invoice_number }}</a></td>
+              <td class="small tabular-nums">{{ s.sale_date }}</td>
+              <td class="text-end tabular-nums fw-semibold">{{ s.total_amount_paise|inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="pg-empty-state py-4"><i class="bi bi-receipt"></i>No matching invoices.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

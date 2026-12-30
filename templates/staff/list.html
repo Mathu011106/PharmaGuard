@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Staff Management{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>Staff Management</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">Staff Management</h1>
+    <p class="pg-page-subtitle">Create pharmacist accounts, manage access, and reset temporary passwords.</p>
+  </div>
+  <a href="{{ url_for('staff.add_staff') }}" class="btn btn-pg-primary">
+    <i class="bi bi-person-plus"></i> Add Staff Member
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Total Staff</span>
+      <div class="pg-kpi-value">{{ counts.total or 0 }}</div>
+      <span class="pg-kpi-meta">Registered accounts</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Active Accounts</span>
+      <div class="pg-kpi-value text-success">{{ counts.active_count or 0 }}</div>
+      <span class="pg-kpi-meta">Can sign in</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Active Admins</span>
+      <div class="pg-kpi-value">{{ counts.active_admins or 0 }}</div>
+      <span class="pg-kpi-meta">Full access</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Active Pharmacists</span>
+      <div class="pg-kpi-value">{{ counts.active_pharmacists or 0 }}</div>
+      <span class="pg-kpi-meta">Counter &amp; batch access</span>
+    </div>
+  </div>
+</div>
+
+<div class="pg-card">
+  <form method="get" action="{{ url_for('staff.list_staff') }}" class="pg-filter-bar">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label mb-1">Search</label>
+        <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Name, email, or phone...">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label mb-1">Role</label>
+        <select name="role" class="form-select form-select-sm">
+          <option value="">All Roles</option>
+          <option value="ADMIN" {% if selected_role == 'ADMIN' %}selected{% endif %}>ADMIN</option>
+          <option value="PHARMACIST" {% if selected_role == 'PHARMACIST' %}selected{% endif %}>PHARMACIST</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label mb-1">Status</label>
+        <select name="active" class="form-select form-select-sm">
+          <option value="all" {% if selected_active == 'all' %}selected{% endif %}>All</option>
+          <option value="active" {% if selected_active == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if selected_active == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-pg-primary btn-sm flex-grow-1 justify-content-center">Filter</button>
+        <a href="{{ url_for('staff.list_staff') }}" class="btn btn-pg-outline btn-sm" title="Clear"><i class="bi bi-x-lg"></i></a>
+      </div>
+    </div>
+  </form>
+
+  <div class="pg-table-wrap">
+    {% if staff %}
+    <table class="pg-table">
+      <thead>
+        <tr>
+          <th>Staff Member</th>
+          <th>Phone</th>
+          <th>Role</th>
+          <th>Password Status</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for member in staff %}
+        <tr>
+          <td>
+            <div class="fw-semibold text-dark">
+              {{ member.full_name }}
+              {% if member.id == current_user.id %}<span class="badge bg-light text-dark border ms-1">You</span>{% endif %}
+            </div>
+            <div class="small text-secondary-pg">{{ member.email }}</div>
+          </td>
+          <td class="small">{{ member.phone or '—' }}</td>
+          <td><span class="pg-badge {{ 'badge-active' if member.role == 'ADMIN' else 'badge-upcoming' }}">{{ member.role }}</span></td>
+          <td>
+            {% if member.must_change_password %}
+              <span class="pg-badge badge-warning">Change Required</span>
+            {% else %}
+              <span class="small text-secondary-pg">Up to date</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="pg-badge {{ 'badge-active' if member.is_active else 'badge-inactive' }}">
+              {{ 'Active' if member.is_active else 'Inactive' }}
+            </span>
+          </td>
+          <td class="small tabular-nums">{{ member.created_at }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('staff.edit_staff', user_id=member.id) }}" class="btn btn-sm btn-pg-outline py-1 px-2" title="Edit or reset password">
+              <i class="bi bi-pencil"></i> Edit
+            </a>
+            <form method="post"
+                  action="{{ url_for('staff.toggle_status', user_id=member.id) }}"
+                  class="d-inline"
+                  data-confirm="{{ 'Deactivate ' + member.full_name + '? They will immediately lose access to PharmaGuard.' if member.is_active else 'Activate ' + member.full_name + ' so they can sign in again?' }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm {{ 'btn-outline-danger' if member.is_active else 'btn-outline-success' }} py-1 px-2">
+                {{ 'Deactivate' if member.is_active else 'Activate' }}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="pg-empty-state">
+      <i class="bi bi-people"></i>
+      <div class="fw-semibold mb-1">No staff members matched your search</div>
+      <div class="small mb-3">Clear filters or add a new pharmacist account.</div>
+      <a href="{{ url_for('staff.add_staff') }}" class="btn btn-pg-primary btn-sm">Add Staff Member</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

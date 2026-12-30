@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ sale.invoice_number }}{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb no-print" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <a href="{{ url_for('sales.history') }}">Sales History</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>{{ sale.invoice_number }}</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print mx-auto" style="max-width:780px;">
+  <a href="{{ url_for('sales.history') }}" class="btn btn-pg-outline btn-sm">
+    <i class="bi bi-arrow-left"></i> Back to Sales History
+  </a>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('sales.pos') }}" class="btn btn-pg-outline btn-sm">
+      <i class="bi bi-cart-plus"></i> New Sale
+    </a>
+    <button type="button" class="btn btn-pg-primary btn-sm" onclick="window.print()">
+      <i class="bi bi-printer"></i> Print Invoice
+    </button>
+  </div>
+</div>
+
+<article class="pg-invoice-sheet">
+  <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <img src="{{ url_for('static', filename='images/pharmaguard-logo.svg') }}" alt="PharmaGuard" width="44" height="44">
+      <div>
+        <div class="fs-4 fw-bold" style="color:var(--pg-forest); letter-spacing:-0.02em;">{{ pharmacy_settings.pharmacy_name }}</div>
+        {% if pharmacy_settings.address %}
+          <div class="small text-secondary-pg">{{ pharmacy_settings.address }}</div>
+        {% endif %}
+        <div class="small text-secondary-pg">
+          {% if pharmacy_settings.contact_number %}{{ pharmacy_settings.contact_number }}{% endif %}
+          {% if pharmacy_settings.contact_number and pharmacy_settings.email %} · {% endif %}
+          {% if pharmacy_settings.email %}{{ pharmacy_settings.email }}{% endif %}
+          {% if not pharmacy_settings.contact_number and not pharmacy_settings.email %}Powered by PharmaGuard{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="text-end">
+      <div class="small text-secondary-pg text-uppercase fw-semibold" style="letter-spacing:0.06em;">Sale Receipt</div>
+      <div class="fs-5 fw-bold tabular-nums">{{ sale.invoice_number }}</div>
+      <div class="small text-secondary-pg tabular-nums">{{ sale.sale_date }} (IST)</div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4 small">
+    <div class="col-6">
+      <div class="text-secondary-pg text-uppercase fw-semibold mb-1" style="font-size:0.7rem;">Dispensed By</div>
+      <div class="fw-semibold">{{ sale.cashier_name }}</div>
+      <div class="text-secondary-pg">{{ sale.cashier_role }} · {{ sale.cashier_email }}</div>
+    </div>
+    <div class="col-6 text-end">
+      <div class="text-secondary-pg text-uppercase fw-semibold mb-1" style="font-size:0.7rem;">Inventory Policy</div>
+      <div class="fw-semibold text-success">FEFO Verified (Non-Expired Stock)</div>
+      <div class="text-secondary-pg">Historical price snapshot locked</div>
+    </div>
+  </div>
+
+  <div class="pg-table-wrap mb-4">
+    <table class="pg-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Medicine (Snapshot)</th>
+          <th>Batch No.</th>
+          <th>Expiry</th>
+          <th class="text-end">Qty</th>
+          <th class="text-end">Unit Price</th>
+          <th class="text-end">Line Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td class="text-secondary-pg tabular-nums">{{ loop.index }}</td>
+          <td class="fw-medium">{{ item.medicine_name_snapshot }}</td>
+          <td class="small tabular-nums">{{ item.batch_number_snapshot }}</td>
+          <td class="small tabular-nums">{{ item.expiry_date }}</td>
+          <td class="text-end tabular-nums">{{ item.quantity }}</td>
+          <td class="text-end tabular-nums">{{ item.unit_price_paise|inr }}</td>
+          <td class="text-end tabular-nums fw-semibold">{{ item.line_total_paise|inr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="d-flex justify-content-end border-top pt-3">
+    <div style="width: 280px;">
+      <div class="d-flex justify-content-between small text-secondary-pg mb-2">
+        <span>Total Units Dispensed</span>
+        <span class="tabular-nums fw-semibold text-dark">{{ sale.total_items }}</span>
+      </div>
+      <div class="d-flex justify-content-between align-items-baseline pt-2 border-top">
+        <span class="fw-bold">Grand Total (INR)</span>
+        <span class="fs-4 fw-bold tabular-nums" style="color:var(--pg-forest);">{{ sale.total_amount_paise|inr }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-5 pt-3 border-top text-center small text-secondary-pg">
+    Thank you for choosing PharmaGuard. Every medicine above was verified active and non-expired at the time of sale.
+  </div>
+</article>
+{% endblock %}

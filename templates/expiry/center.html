@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block title %}Smart Expiry Intelligence Center{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>Smart Expiry Intelligence Center</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title"><i class="bi bi-shield-exclamation text-success me-2"></i>Smart Expiry Intelligence Center</h1>
+    <p class="pg-page-subtitle">Dynamic Asia/Kolkata clock ({{ today_ist_iso }}) · Batches are sellable through expiry date and blocked starting the next day.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('reports.export_csv', type='near_expiry') }}" class="btn btn-pg-outline">
+      <i class="bi bi-download"></i> Export Near-Expiry CSV
+    </a>
+    <a href="{{ url_for('reports.export_csv', type='expired') }}" class="btn btn-pg-outline">
+      <i class="bi bi-download"></i> Export Expired CSV
+    </a>
+  </div>
+</div>
+
+<!-- 5 Classification Cards + Financial Risk Summary -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('expiry.center', class='EXPIRED') }}" class="text-decoration-none">
+      <div class="pg-kpi-card" style="border-top: 3px solid #DC2626;">
+        <span class="pg-kpi-label text-danger">Expired (&lt;0d)</span>
+        <div class="pg-kpi-value text-danger">{{ summary.expired_count }}</div>
+        <div class="pg-kpi-meta">{{ summary.expired_loss_paise|inr }}</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('expiry.center', class='CRITICAL') }}" class="text-decoration-none">
+      <div class="pg-kpi-card" style="border-top: 3px solid #E11D48;">
+        <span class="pg-kpi-label" style="color:#9F1239;">Critical (0–30d)</span>
+        <div class="pg-kpi-value" style="color:#9F1239;">{{ summary.critical_count }}</div>
+        <div class="pg-kpi-meta">{{ summary.critical_loss_paise|inr }}</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('expiry.center', class='WARNING') }}" class="text-decoration-none">
+      <div class="pg-kpi-card" style="border-top: 3px solid #F59E0B;">
+        <span class="pg-kpi-label" style="color:#B45309;">Warning (31–60d)</span>
+        <div class="pg-kpi-value" style="color:#B45309;">{{ summary.warning_count }}</div>
+        <div class="pg-kpi-meta">{{ summary.warning_loss_paise|inr }}</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('expiry.center', class='UPCOMING') }}" class="text-decoration-none">
+      <div class="pg-kpi-card" style="border-top: 3px solid #0284C7;">
+        <span class="pg-kpi-label" style="color:#0369A1;">Upcoming (61–90d)</span>
+        <div class="pg-kpi-value" style="color:#0369A1;">{{ summary.upcoming_count }}</div>
+        <div class="pg-kpi-meta">{{ summary.upcoming_loss_paise|inr }}</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('expiry.center', class='SAFE') }}" class="text-decoration-none">
+      <div class="pg-kpi-card" style="border-top: 3px solid #059669;">
+        <span class="pg-kpi-label text-success">Safe (&gt;90d)</span>
+        <div class="pg-kpi-value text-success">{{ summary.safe_count }}</div>
+        <div class="pg-kpi-meta">{{ summary.safe_units }} units safe</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="pg-kpi-card" style="background:#FEF2F2; border-color:#FECACA;">
+      <span class="pg-kpi-label text-danger">Total Risk Exposure</span>
+      <div class="pg-kpi-value text-danger" style="font-size:1.25rem;">{{ summary.total_loss_paise|inr }}</div>
+      <div class="pg-kpi-meta">{{ summary.expired_units + summary.near_expiry_units }} units at risk</div>
+    </div>
+  </div>
+</div>
+
+<!-- Visual Expiry Timeline Distribution Bar -->
+{% set total_held_units = summary.expired_units + summary.near_expiry_units + summary.safe_units %}
+<div class="pg-card mb-4">
+  <div class="pg-card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+      <div class="fw-semibold small">Visual Expiry Timeline Distribution ({{ total_held_units }} held units)</div>
+      <div class="d-flex flex-wrap gap-3 small text-secondary-pg">
+        <span><span class="d-inline-block rounded-circle me-1" style="width:9px;height:9px;background:#DC2626;"></span>Expired</span>
+        <span><span class="d-inline-block rounded-circle me-1" style="width:9px;height:9px;background:#E11D48;"></span>0–30d</span>
+        <span><span class="d-inline-block rounded-circle me-1" style="width:9px;height:9px;background:#F59E0B;"></span>31–60d</span>
+        <span><span class="d-inline-block rounded-circle me-1" style="width:9px;height:9px;background:#0284C7;"></span>61–90d</span>
+        <span><span class="d-inline-block rounded-circle me-1" style="width:9px;height:9px;background:#059669;"></span>&gt;90d Safe</span>
+      </div>
+    </div>
+    {% if total_held_units > 0 %}
+      {% set exp_pct = (summary.expired_units / total_held_units * 100) %}
+      {% set near_pct = (summary.near_expiry_units / total_held_units * 100) %}
+      {% set safe_pct = (summary.safe_units / total_held_units * 100) %}
+      <div class="pg-expiry-timeline" role="img" aria-label="Expiry distribution timeline">
+        <div class="pg-tl-seg pg-tl-expired" style="width: {{ exp_pct|round(1) }}%;" title="Expired: {{ summary.expired_units }} units"></div>
+        <div class="pg-tl-seg pg-tl-warning" style="width: {{ near_pct|round(1) }}%;" title="Near Expiry (0–90d): {{ summary.near_expiry_units }} units"></div>
+        <div class="pg-tl-seg pg-tl-safe" style="width: {{ safe_pct|round(1) }}%;" title="Safe (>90d): {{ summary.safe_units }} units"></div>
+      </div>
+      <div class="d-flex justify-content-between small text-secondary-pg mt-2 tabular-nums">
+        <span>Expired: <strong>{{ exp_pct|round(1) }}%</strong> ({{ summary.expired_units }} units)</span>
+        <span>Near Expiry: <strong>{{ near_pct|round(1) }}%</strong> ({{ summary.near_expiry_units }} units)</span>
+        <span>Safe: <strong>{{ safe_pct|round(1) }}%</strong> ({{ summary.safe_units }} units)</span>
+      </div>
+    {% else %}
+      <div class="small text-secondary-pg">No held units in inventory.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Filterable Expiry Monitoring Table -->
+<div class="pg-card">
+  <form method="get" action="{{ url_for('expiry.center') }}" class="pg-filter-bar">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label mb-1">Search</label>
+        <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Medicine, batch number, supplier...">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label mb-1">Expiry Classification</label>
+        <select name="class" class="form-select form-select-sm">
+          <option value="">All Classes</option>
+          <option value="NEAR_EXPIRY" {% if selected_class == 'NEAR_EXPIRY' %}selected{% endif %}>All Near-Expiry (0–90d)</option>
+          <option value="EXPIRED" {% if selected_class == 'EXPIRED' %}selected{% endif %}>Expired (&lt;0d)</option>
+          <option value="CRITICAL" {% if selected_class == 'CRITICAL' %}selected{% endif %}>Critical (0–30d)</option>
+          <option value="WARNING" {% if selected_class == 'WARNING' %}selected{% endif %}>Warning (31–60d)</option>
+          <option value="UPCOMING" {% if selected_class == 'UPCOMING' %}selected{% endif %}>Upcoming (61–90d)</option>
+          <option value="SAFE" {% if selected_class == 'SAFE' %}selected{% endif %}>Safe (&gt;90d)</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label mb-1">Batch Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          {% for st in ('ACTIVE', 'QUARANTINED', 'RECALLED', 'RETURNED', 'DISPOSED') %}
+          <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <div class="form-check mb-1">
+          <input class="form-check-input" type="checkbox" id="include_closed" name="include_closed" value="1" {% if include_closed %}checked{% endif %}>
+          <label class="form-check-label small" for="include_closed">Show closed/0-qty</label>
+        </div>
+      </div>
+      <div class="col-md-1 d-grid">
+        <button type="submit" class="btn btn-pg-primary btn-sm justify-content-center">Apply</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="pg-table-wrap">
+    {% if batches %}
+    <table class="pg-table">
+      <thead>
+        <tr>
+          <th>Medicine</th>
+          <th>Batch No.</th>
+          <th>Expiry Date</th>
+          <th>Countdown</th>
+          <th class="text-end">Avail Qty</th>
+          <th>Expiry Class</th>
+          <th>Batch Status</th>
+          <th class="text-end">Potential Loss</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in batches %}
+        <tr class="pg-row-{{ b.expiry_class|lower }}">
+          <td>
+            <a href="{{ url_for('medicines.view_medicine', medicine_id=b.medicine_id) }}" class="fw-semibold text-dark">{{ b.medicine_name }}</a>
+            <div class="text-secondary-pg" style="font-size:0.74rem;">{{ b.strength }} · {{ b.supplier_name }}</div>
+          </td>
+          <td><a href="{{ url_for('batches.view_batch', batch_id=b.id) }}" class="fw-medium">{{ b.batch_number }}</a></td>
+          <td class="tabular-nums small fw-medium">{{ b.expiry_date }}</td>
+          <td>
+            <span class="pg-days-chip {% if b.days_remaining < 0 %}bg-danger-subtle text-danger{% elif b.days_remaining <= 30 %}bg-danger-subtle text-danger{% elif b.days_remaining <= 60 %}bg-warning-subtle text-dark{% elif b.days_remaining <= 90 %}bg-info-subtle text-primary{% else %}bg-success-subtle text-success{% endif %}">
+              {% if b.days_remaining < 0 %}{{ b.days_remaining|abs }}d expired{% elif b.days_remaining == 0 %}Expires today{% else %}{{ b.days_remaining }}d left{% endif %}
+            </span>
+          </td>
+          <td class="text-end tabular-nums fw-bold">{{ b.available_quantity }}</td>
+          <td><span class="pg-badge {{ b.expiry_meta.css }}">{{ b.expiry_meta.label }}</span></td>
+          <td><span class="pg-badge badge-{{ b.status|lower }}">{{ b.status }}</span></td>
+          <td class="text-end tabular-nums fw-semibold {% if b.potential_loss_paise > 0 %}text-danger{% endif %}">
+            {{ b.potential_loss_paise|inr }}
+          </td>
+          <td class="text-end text-nowrap">
+            {% if b.allowed_transitions %}
+              <button type="button"
+                      class="btn btn-sm btn-pg-outline py-1 px-2"
+                      data-bs-toggle="modal"
+                      data-bs-target="#transitionModal"
+                      data-batch-id="{{ b.id }}"
+                      data-batch-label="{{ b.medicine_name }} ({{ b.batch_number }})"
+                      data-current-status="{{ b.status }}"
+                      data-transitions="{{ b.allowed_transitions|join(',') }}">
+                Manage
+              </button>
+            {% else %}
+              <a href="{{ url_for('batches.view_batch', batch_id=b.id) }}" class="btn btn-sm btn-pg-outline py-1 px-2">View</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="pg-empty-state">
+      <i class="bi bi-shield-check text-success"></i>
+      <div class="fw-semibold mb-1">No batches match this expiry filter</div>
+      <div class="small">Try adjusting your filters or viewing another expiry window.</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Quick Status Transition Modal -->
+<div class="modal fade" id="transitionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" id="transitionModalForm" class="modal-content border-0 shadow">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path if request.query_string else url_for('expiry.center') }}">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fs-6 fw-bold">Update Batch Status</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="small text-secondary-pg mb-3" id="tmBatchLabel"></div>
+        <div class="mb-3">
+          <label for="tmNewStatus" class="form-label">New Status</label>
+          <select id="tmNewStatus" name="new_status" class="form-select" required></select>
+        </div>
+        <div class="mb-2">
+          <label for="tmReason" class="form-label">Reason (Audit Log) <span class="text-danger">*</span></label>
+          <textarea id="tmReason" name="reason" rows="2" class="form-control" required placeholder="Explain why this batch status is changing..."></textarea>
+        </div>
+        <div class="small text-secondary-pg mt-2">
+          <i class="bi bi-info-circle me-1"></i> Returning or disposing sets available quantity to 0 permanently.
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-pg-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-pg-primary btn-sm">Apply Transition</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const tm = document.getElementById('transitionModal');
+  if (tm) {
+    tm.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      const batchId = btn.getAttribute('data-batch-id');
+      const label = btn.getAttribute('data-batch-label');
+      const current = btn.getAttribute('data-current-status');
+      const transitions = (btn.getAttribute('data-transitions') || '').split(',').filter(Boolean);
+
+      document.getElementById('transitionModalForm').action = '/batches/' + batchId + '/status';
+      document.getElementById('tmBatchLabel').innerHTML = '<strong>' + label + '</strong> · Current status: <span class="badge bg-light text-dark border">' + current + '</span>';
+      const sel = document.getElementById('tmNewStatus');
+      sel.innerHTML = '';
+      transitions.forEach(function (st) {
+        const opt = document.createElement('option');
+        opt.value = st;
+        opt.textContent = st + (st === 'RETURNED' || st === 'DISPOSED' ? ' (Final — sets qty to 0)' : '');
+        sel.appendChild(opt);
+      });
+      document.getElementById('tmReason').value = '';
+    });
+  }
+</script>
+{% endblock %}

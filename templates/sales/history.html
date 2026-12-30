@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Sales History{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>Sales History</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">Sales History</h1>
+    <p class="pg-page-subtitle">{{ sales|length }} invoice(s) · {{ total_units_sold }} units sold · Revenue: <strong class="text-dark">{{ total_revenue_paise|inr }}</strong></p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('reports.export_csv', type='sales', date_from=date_from, date_to=date_to) }}" class="btn btn-pg-outline">
+      <i class="bi bi-download"></i> Export CSV
+    </a>
+    <a href="{{ url_for('sales.pos') }}" class="btn btn-pg-primary">
+      <i class="bi bi-plus-lg"></i> New Sale
+    </a>
+  </div>
+</div>
+
+<div class="pg-card">
+  <form method="get" action="{{ url_for('sales.history') }}" class="pg-filter-bar">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label mb-1">Invoice / Cashier</label>
+        <input type="search" name="q" value="{{ invoice_q }}" class="form-control form-control-sm" placeholder="PG-2026... or staff name">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label mb-1">From Date</label>
+        <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label mb-1">To Date</label>
+        <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-pg-primary btn-sm flex-grow-1 justify-content-center">Filter</button>
+        <a href="{{ url_for('sales.history') }}" class="btn btn-pg-outline btn-sm" title="Clear"><i class="bi bi-x-lg"></i></a>
+      </div>
+    </div>
+  </form>
+
+  <div class="pg-table-wrap">
+    {% if sales %}
+    <table class="pg-table">
+      <thead>
+        <tr>
+          <th>Invoice Number</th>
+          <th>Date &amp; Time (IST)</th>
+          <th>Cashier</th>
+          <th class="text-end">Batch Lines</th>
+          <th class="text-end">Total Units</th>
+          <th class="text-end">Total Amount</th>
+          <th class="text-end">Invoice</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sales %}
+        <tr>
+          <td><a href="{{ url_for('sales.invoice', sale_id=s.id) }}" class="fw-semibold">{{ s.invoice_number }}</a></td>
+          <td class="small tabular-nums">{{ s.sale_date }}</td>
+          <td class="small">{{ s.cashier_name }}</td>
+          <td class="text-end tabular-nums">{{ s.batch_line_count }}</td>
+          <td class="text-end tabular-nums">{{ s.total_items }}</td>
+          <td class="text-end tabular-nums fw-bold">{{ s.total_amount_paise|inr }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('sales.invoice', sale_id=s.id) }}" class="btn btn-sm btn-pg-outline py-1 px-2">
+              <i class="bi bi-printer"></i> View
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="pg-empty-state">
+      <i class="bi bi-receipt-cutoff"></i>
+      <div class="fw-semibold mb-1">No sales recorded</div>
+      <div class="small mb-3">Create your first sale in Point of Sale to generate FEFO invoices.</div>
+      <a href="{{ url_for('sales.pos') }}" class="btn btn-pg-primary btn-sm">
+        <i class="bi bi-cart-plus"></i> Create Your First Sale
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

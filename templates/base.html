@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %} — {{ app_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/pharmaguard-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts/inter.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="pg-shell">
+    <!-- Sidebar Backdrop (mobile) -->
+    <div class="pg-sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Collapsible Dark Sidebar -->
+    <aside class="pg-sidebar" aria-label="Primary navigation">
+      <a href="{{ url_for('dashboard.index') }}" class="pg-brand text-decoration-none">
+        <img src="{{ url_for('static', filename='images/pharmaguard-logo.svg') }}" alt="PharmaGuard logo">
+        <div class="pg-brand-text">
+          <div class="pg-brand-title">PharmaGuard</div>
+          <div class="pg-brand-sub text-truncate" style="max-width:165px;">{{ pharmacy_settings.pharmacy_name }}</div>
+        </div>
+      </a>
+
+      <nav class="pg-nav-scroll">
+        <div class="pg-nav-label">Overview</div>
+        <a href="{{ url_for('dashboard.index') }}"
+           class="pg-nav-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}"
+           title="Dashboard">
+          <i class="bi bi-grid-1x2-fill"></i>
+          <span class="pg-nav-text">Dashboard</span>
+        </a>
+
+        <a href="{{ url_for('sales.pos') }}"
+           class="pg-nav-item {% if request.endpoint == 'sales.pos' %}active{% endif %}"
+           title="Point of Sale">
+          <i class="bi bi-cart-check-fill"></i>
+          <span class="pg-nav-text">Point of Sale</span>
+        </a>
+
+        <div class="pg-nav-label">Inventory</div>
+        <a href="{{ url_for('medicines.list_medicines') }}"
+           class="pg-nav-item {% if request.blueprint == 'medicines' %}active{% endif %}"
+           title="Medicines">
+          <i class="bi bi-capsule-pill"></i>
+          <span class="pg-nav-text">Medicines</span>
+        </a>
+
+        <a href="{{ url_for('batches.list_batches') }}"
+           class="pg-nav-item {% if request.blueprint == 'batches' %}active{% endif %}"
+           title="Medicine Batches">
+          <i class="bi bi-boxes"></i>
+          <span class="pg-nav-text">Medicine Batches</span>
+        </a>
+
+        <a href="{{ url_for('expiry.center') }}"
+           class="pg-nav-item {% if request.blueprint == 'expiry' %}active{% endif %}"
+           title="Smart Expiry Center">
+          <i class="bi bi-shield-exclamation"></i>
+          <span class="pg-nav-text">Smart Expiry</span>
+          {% if notifications and (notifications.expired_count + notifications.near_expiry_count) > 0 %}
+            <span class="pg-nav-badge">{{ notifications.expired_count + notifications.near_expiry_count }}</span>
+          {% endif %}
+        </a>
+
+        <a href="{{ url_for('stock.overview') }}"
+           class="pg-nav-item {% if request.blueprint == 'stock' %}active{% endif %}"
+           title="Stock Management">
+          <i class="bi bi-arrow-left-right"></i>
+          <span class="pg-nav-text">Stock Management</span>
+        </a>
+
+        <div class="pg-nav-label">Operations</div>
+        <a href="{{ url_for('sales.history') }}"
+           class="pg-nav-item {% if request.endpoint in ('sales.history', 'sales.invoice') %}active{% endif %}"
+           title="Sales History">
+          <i class="bi bi-receipt-cutoff"></i>
+          <span class="pg-nav-text">Sales History</span>
+        </a>
+
+        <a href="{{ url_for('suppliers.list_suppliers') }}"
+           class="pg-nav-item {% if request.blueprint == 'suppliers' %}active{% endif %}"
+           title="Suppliers">
+          <i class="bi bi-truck"></i>
+          <span class="pg-nav-text">Suppliers</span>
+        </a>
+
+        <a href="{{ url_for('reports.index') }}"
+           class="pg-nav-item {% if request.blueprint == 'reports' %}active{% endif %}"
+           title="Reports">
+          <i class="bi bi-bar-chart-line-fill"></i>
+          <span class="pg-nav-text">Reports</span>
+        </a>
+
+        {% if is_admin %}
+        <div class="pg-nav-label">Administration</div>
+        <a href="{{ url_for('staff.list_staff') }}"
+           class="pg-nav-item {% if request.blueprint == 'staff' %}active{% endif %}"
+           title="Staff Management">
+          <i class="bi bi-people-fill"></i>
+          <span class="pg-nav-text">Staff Management</span>
+        </a>
+        <a href="{{ url_for('settings.index') }}"
+           class="pg-nav-item {% if request.blueprint == 'settings' %}active{% endif %}"
+           title="Pharmacy Settings">
+          <i class="bi bi-gear-fill"></i>
+          <span class="pg-nav-text">Pharmacy Settings</span>
+        </a>
+        {% endif %}
+      </nav>
+
+      {% if current_user %}
+      <a href="{{ url_for('profile.index') }}" class="pg-sidebar-footer text-decoration-none" title="My Profile">
+        <div class="pg-sidebar-avatar">
+          {{ current_user.full_name.split()[0][0]|upper }}{{ current_user.full_name.split()[-1][0]|upper if current_user.full_name.split()|length > 1 else '' }}
+        </div>
+        <div class="pg-sidebar-user-meta">
+          <div class="pg-sidebar-user-name">{{ current_user.full_name }}</div>
+          <div class="pg-sidebar-user-role">{{ current_user.role }}</div>
+        </div>
+      </a>
+      {% endif %}
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="pg-main-wrap">
+      <!-- Top Navigation Bar -->
+      <header class="pg-topbar">
+        <div class="pg-topbar-left">
+          <button type="button" class="pg-icon-btn" id="sidebarToggle" aria-label="Toggle navigation sidebar">
+            <i class="bi bi-layout-sidebar"></i>
+          </button>
+
+          <form action="{{ url_for('global_search') }}" method="get" class="pg-search-form" role="search">
+            <i class="bi bi-search"></i>
+            <input type="search"
+                   name="q"
+                   value="{{ request.args.get('q', '') if request.endpoint == 'global_search' else '' }}"
+                   class="pg-search-input"
+                   placeholder="Search medicines, batches, suppliers, invoices..."
+                   aria-label="Global search">
+          </form>
+        </div>
+
+        <div class="pg-topbar-right">
+          <a href="{{ url_for('sales.pos') }}" class="btn btn-pg-primary btn-sm d-none d-md-inline-flex">
+            <i class="bi bi-plus-lg"></i> New Sale
+          </a>
+
+          <!-- Live Notifications Dropdown -->
+          <div class="dropdown">
+            <button type="button"
+                    class="pg-icon-btn position-relative"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    aria-label="Inventory notifications">
+              <i class="bi bi-bell"></i>
+              {% if notifications and notifications.total_count > 0 %}
+                <span class="pg-notif-dot">{{ notifications.total_count if notifications.total_count < 100 else '99+' }}</span>
+              {% endif %}
+            </button>
+            <div class="dropdown-menu dropdown-menu-end pg-notif-menu">
+              <div class="pg-notif-header d-flex justify-content-between align-items-center">
+                <span>Live Alerts</span>
+                <span class="badge bg-light text-dark border">{{ notifications.total_count if notifications else 0 }} total</span>
+              </div>
+              <div class="pg-notif-list">
+                {% if notifications and notifications.total_count > 0 %}
+                  {% for b in notifications.expired_batches[:3] %}
+                    <a href="{{ url_for('batches.view_batch', batch_id=b.id) }}" class="pg-notif-item">
+                      <i class="bi bi-x-octagon-fill text-danger mt-1"></i>
+                      <div class="small">
+                        <div class="fw-semibold">Expired: {{ b.medicine_name }}</div>
+                        <div class="text-secondary-pg">Batch {{ b.batch_number }} · {{ b.available_quantity }} units · {{ b.days_remaining|abs }}d ago</div>
+                      </div>
+                    </a>
+                  {% endfor %}
+                  {% for b in notifications.near_expiry_batches[:3] %}
+                    <a href="{{ url_for('batches.view_batch', batch_id=b.id) }}" class="pg-notif-item">
+                      <i class="bi bi-clock-history text-warning mt-1"></i>
+                      <div class="small">
+                        <div class="fw-semibold">Near Expiry: {{ b.medicine_name }}</div>
+                        <div class="text-secondary-pg">Batch {{ b.batch_number }} · {{ b.days_remaining }}d left · {{ b.available_quantity }} units</div>
+                      </div>
+                    </a>
+                  {% endfor %}
+                  {% for m in notifications.out_of_stock_meds[:2] %}
+                    <a href="{{ url_for('medicines.view_medicine', medicine_id=m.id) }}" class="pg-notif-item">
+                      <i class="bi bi-box-seam text-danger mt-1"></i>
+                      <div class="small">
+                        <div class="fw-semibold">Out of Stock: {{ m.name }}</div>
+                        <div class="text-secondary-pg">{{ m.strength }} · Reorder level {{ m.reorder_level }}</div>
+                      </div>
+                    </a>
+                  {% endfor %}
+                  {% for m in notifications.low_stock_meds[:2] %}
+                    <a href="{{ url_for('medicines.view_medicine', medicine_id=m.id) }}" class="pg-notif-item">
+                      <i class="bi bi-exclamation-triangle-fill text-warning mt-1"></i>
+                      <div class="small">
+                        <div class="fw-semibold">Low Stock: {{ m.name }}</div>
+                        <div class="text-secondary-pg">{{ m.sellable_stock }} left (reorder at {{ m.reorder_level }})</div>
+                      </div>
+                    </a>
+                  {% endfor %}
+                {% else %}
+                  <div class="p-4 text-center small text-secondary-pg">
+                    <i class="bi bi-check-circle text-success fs-4 d-block mb-1"></i>
+                    All stock and expiry checks look healthy.
+                  </div>
+                {% endif %}
+              </div>
+              <div class="p-2 border-top bg-light d-flex justify-content-between small">
+                <a href="{{ url_for('expiry.center') }}" class="fw-medium px-2">Expiry Center</a>
+                <a href="{{ url_for('stock.overview') }}" class="fw-medium px-2">Stock Alerts</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- User Profile Dropdown -->
+          {% if current_user %}
+          <div class="dropdown">
+            <button type="button" class="pg-user-trigger" data-bs-toggle="dropdown" aria-expanded="false">
+              <div class="pg-user-avatar">
+                {{ current_user.full_name.split()[0][0] }}{{ current_user.full_name.split()[-1][0] if current_user.full_name.split()|length > 1 else '' }}
+              </div>
+              <span class="small fw-semibold pg-user-name-label">{{ current_user.full_name }}</span>
+              <i class="bi bi-chevron-down small text-secondary-pg"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border">
+              <li class="px-3 py-2 border-bottom">
+                <div class="fw-semibold small">{{ current_user.full_name }}</div>
+                <div class="text-secondary-pg" style="font-size: 0.76rem;">{{ current_user.email }}</div>
+                <span class="pg-badge badge-active mt-1">{{ current_user.role }}</span>
+              </li>
+              <li>
+                <a class="dropdown-item small py-2" href="{{ url_for('profile.index') }}">
+                  <i class="bi bi-person-circle me-2"></i>My Profile
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item small py-2" href="{{ url_for('profile.change_password') }}">
+                  <i class="bi bi-key me-2"></i>Change Password
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item small py-2" href="{{ url_for('reports.index') }}">
+                  <i class="bi bi-bar-chart-line me-2"></i>Reports & Exports
+                </a>
+              </li>
+              {% if is_admin %}
+              <li>
+                <a class="dropdown-item small py-2" href="{{ url_for('settings.index') }}">
+                  <i class="bi bi-gear me-2"></i>Pharmacy Settings
+                </a>
+              </li>
+              {% endif %}
+              <li><hr class="dropdown-divider my-1"></li>
+              <li>
+                <form action="{{ url_for('auth.logout') }}" method="post">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="dropdown-item small py-2 text-danger">
+                    <i class="bi bi-box-arrow-right me-2"></i>Sign Out
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </div>
+          {% endif %}
+        </div>
+      </header>
+
+      <!-- Flash Toast Notifications -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="pg-toast-container" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="pg-toast toast-{{ category }} d-flex align-items-start gap-2" data-auto-dismiss role="alert">
+              {% if category == 'success' %}
+                <i class="bi bi-check-circle-fill text-success mt-1"></i>
+              {% elif category == 'danger' %}
+                <i class="bi bi-exclamation-octagon-fill text-danger mt-1"></i>
+              {% elif category == 'warning' %}
+                <i class="bi bi-exclamation-triangle-fill text-warning mt-1"></i>
+              {% else %}
+                <i class="bi bi-info-circle-fill text-primary mt-1"></i>
+              {% endif %}
+              <div class="flex-grow-1">{{ message }}</div>
+              <button type="button" class="btn-close btn-sm" aria-label="Close" onclick="this.parentElement.remove()"></button>
+            </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+      <!-- Page Content -->
+      <main class="pg-content">
+        {% block breadcrumb %}{% endblock %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Reusable Confirmation Modal -->
+  <div class="modal fade" id="pgConfirmModal" tabindex="-1" aria-labelledby="pgConfirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fs-6 fw-bold" id="pgConfirmTitle">Confirm Action</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0 text-secondary-pg" id="pgConfirmMessage">Are you sure you want to proceed?</p>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-pg-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-pg-primary btn-sm" id="pgConfirmOkBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

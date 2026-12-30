@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add Staff Member' if mode == 'add' else 'Edit Staff Member' }}{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <a href="{{ url_for('staff.list_staff') }}">Staff Management</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>{{ 'Add Staff Member' if mode == 'add' else member.full_name }}</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">{{ 'Add Staff Member' if mode == 'add' else 'Edit Staff Account' }}</h1>
+    <p class="pg-page-subtitle">
+      {% if mode == 'add' %}
+        New accounts default to PHARMACIST and must change their temporary password upon first login.
+      {% else %}
+        Update staff details or issue a new temporary password.
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="pg-card">
+      <div class="pg-card-header"><h2 class="pg-card-title">Account Details</h2></div>
+      <div class="pg-card-body">
+        <form method="post" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="full_name" class="form-label">Full Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="full_name" name="full_name" value="{{ member.full_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+              <input type="email" class="form-control" id="email" name="email" value="{{ member.email }}" required>
+            </div>
+            <div class="col-md-6">
+              <label for="phone" class="form-label">Phone Number <span class="text-danger">*</span></label>
+              <input type="tel" class="form-control" id="phone" name="phone" value="{{ member.phone }}" required>
+            </div>
+            <div class="col-md-6">
+              <label for="role" class="form-label">Role <span class="text-danger">*</span></label>
+              <select id="role" name="role" class="form-select" required>
+                <option value="PHARMACIST" {% if member.role == 'PHARMACIST' %}selected{% endif %}>PHARMACIST</option>
+                <option value="ADMIN" {% if member.role == 'ADMIN' %}selected{% endif %}>ADMIN</option>
+              </select>
+            </div>
+
+            {% if mode == 'add' %}
+            <div class="col-md-6">
+              <label for="password" class="form-label">Temporary Password <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="password" class="form-control" id="password" name="password" required autocomplete="new-password">
+                <button type="button" class="btn btn-outline-secondary" data-toggle-password="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label for="confirm_password" class="form-label">Confirm Password <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="password" class="form-control" id="confirm_password" name="confirm_password" required autocomplete="new-password">
+                <button type="button" class="btn btn-outline-secondary" data-toggle-password="confirm_password" aria-label="Show confirm password"><i class="bi bi-eye"></i></button>
+              </div>
+            </div>
+            <div class="col-12 small text-secondary-pg">
+              Password rules: 8+ characters with uppercase, lowercase, digit, and special character. The staff member will be prompted to set a new password on their first login.
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-pg-primary">
+              <i class="bi bi-check-lg"></i> {{ 'Create Staff Account' if mode == 'add' else 'Save Changes' }}
+            </button>
+            <a href="{{ url_for('staff.list_staff') }}" class="btn btn-pg-outline">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {% if mode == 'edit' %}
+  <div class="col-lg-5">
+    <div class="pg-card">
+      <div class="pg-card-header"><h2 class="pg-card-title">Reset Temporary Password</h2></div>
+      <div class="pg-card-body">
+        <form method="post" action="{{ url_for('staff.reset_password', user_id=member.id) }}"
+              data-confirm="Reset the password for {{ member.full_name }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label for="new_password" class="form-label">New Temporary Password <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input type="password" class="form-control" id="new_password" name="new_password" required autocomplete="new-password">
+              <button type="button" class="btn btn-outline-secondary" data-toggle-password="new_password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="reset_confirm_password" class="form-label">Confirm Password <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input type="password" class="form-control" id="reset_confirm_password" name="confirm_password" required autocomplete="new-password">
+              <button type="button" class="btn btn-outline-secondary" data-toggle-password="reset_confirm_password" aria-label="Show confirm password"><i class="bi bi-eye"></i></button>
+            </div>
+          </div>
+          <p class="small text-secondary-pg">The staff member will be required to change this temporary password after signing in.</p>
+          <button type="submit" class="btn btn-pg-outline w-100 justify-content-center">
+            <i class="bi bi-key"></i> Reset Password
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

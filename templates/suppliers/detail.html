@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{{ supplier.company_name }}{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <a href="{{ url_for('suppliers.list_suppliers') }}">Suppliers</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>{{ supplier.company_name }}</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h1 class="pg-page-title">{{ supplier.company_name }}</h1>
+      <span class="pg-badge {{ 'badge-active' if supplier.is_active else 'badge-inactive' }}">
+        {{ 'Active' if supplier.is_active else 'Inactive' }}
+      </span>
+    </div>
+    <p class="pg-page-subtitle">{{ supplier.contact_person }} · {{ supplier.phone }} · {{ supplier.email }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if supplier.is_active %}
+    <a href="{{ url_for('batches.add_batch', supplier_id=supplier.id) }}" class="btn btn-pg-primary">
+      <i class="bi bi-plus-lg"></i> Record Batch Purchase
+    </a>
+    {% endif %}
+    {% if is_admin %}
+    <a href="{{ url_for('suppliers.edit_supplier', supplier_id=supplier.id) }}" class="btn btn-pg-outline">
+      <i class="bi bi-pencil"></i> Edit
+    </a>
+    <form method="post" action="{{ url_for('suppliers.toggle_status', supplier_id=supplier.id) }}"
+          data-confirm="{{ 'Deactivate this supplier? No new batches can be purchased from them while historical records remain intact.' if supplier.is_active else 'Reactivate this supplier?' }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn {{ 'btn-outline-danger' if supplier.is_active else 'btn-outline-success' }} btn-sm py-2 px-3">
+        {{ 'Deactivate' if supplier.is_active else 'Reactivate' }}
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Total Purchase Value</span>
+      <div class="pg-kpi-value">{{ total_spend_paise|inr }}</div>
+      <span class="pg-kpi-meta">Across {{ batches|length }} batch(es)</span>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Supplied Medicines</span>
+      <div class="pg-kpi-value">{{ supplied_medicines|length }}</div>
+      <span class="pg-kpi-meta">Distinct catalog items</span>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Address</span>
+      <div class="small fw-medium mt-1">{{ supplier.address }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="pg-card h-100">
+      <div class="pg-card-header"><h2 class="pg-card-title">Supplied Medicines</h2></div>
+      <div class="pg-table-wrap">
+        {% if supplied_medicines %}
+        <table class="pg-table">
+          <thead><tr><th>Medicine</th><th class="text-end">Purchased Qty</th><th class="text-end">Spend</th></tr></thead>
+          <tbody>
+            {% for m in supplied_medicines %}
+            <tr>
+              <td>
+                <a href="{{ url_for('medicines.view_medicine', medicine_id=m.id) }}" class="fw-semibold text-dark">{{ m.name }} {{ m.strength }}</a>
+                <div class="small text-secondary-pg">{{ m.category }} · {{ m.batch_count }} batch(es)</div>
+              </td>
+              <td class="text-end tabular-nums">{{ m.total_purchased_qty }}</td>
+              <td class="text-end tabular-nums fw-semibold">{{ m.total_spend_paise|inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="pg-empty-state py-4"><i class="bi bi-capsule"></i>No medicines supplied yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="pg-card h-100">
+      <div class="pg-card-header"><h2 class="pg-card-title">Purchase History (Batches)</h2></div>
+      <div class="pg-table-wrap">
+        {% if batches %}
+        <table class="pg-table">
+          <thead><tr><th>Received</th><th>Batch / Medicine</th><th>Expiry</th><th class="text-end">Qty</th><th class="text-end">Cost</th></tr></thead>
+          <tbody>
+            {% for b in batches %}
+            <tr>
+              <td class="small tabular-nums">{{ b.received_date }}</td>
+              <td>
+                <a href="{{ url_for('batches.view_batch', batch_id=b.id) }}" class="fw-semibold">{{ b.batch_number }}</a>
+                <div class="small text-secondary-pg">{{ b.medicine_name }}</div>
+              </td>
+              <td class="small tabular-nums">{{ b.expiry_date }}</td>
+              <td class="text-end tabular-nums">{{ b.purchased_quantity }}</td>
+              <td class="text-end tabular-nums fw-semibold">{{ (b.purchased_quantity * b.purchase_price_paise)|inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="pg-empty-state py-4"><i class="bi bi-boxes"></i>No purchases recorded from this supplier yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

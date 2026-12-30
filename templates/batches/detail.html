@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Batch {{ batch.batch_number }}{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <a href="{{ url_for('batches.list_batches') }}">Medicine Batches</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>{{ batch.batch_number }}</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <h1 class="pg-page-title">Batch {{ batch.batch_number }}</h1>
+      <span class="pg-badge badge-{{ batch.status|lower }}">{{ batch.status }}</span>
+      <span class="pg-badge {{ batch.expiry_meta.css }}">{{ batch.expiry_meta.label }}</span>
+      {% if locked %}
+      <span class="pg-badge badge-inactive"><i class="bi bi-lock-fill"></i> Locked</span>
+      {% endif %}
+    </div>
+    <p class="pg-page-subtitle">
+      <a href="{{ url_for('medicines.view_medicine', medicine_id=batch.medicine_id) }}" class="fw-medium">{{ batch.medicine_name }} {{ batch.strength }}</a>
+      ({{ batch.dosage_form }}) · Supplied by <a href="{{ url_for('suppliers.view_supplier', supplier_id=batch.supplier_id) }}">{{ batch.supplier_name }}</a>
+    </p>
+  </div>
+  {% if is_admin %}
+  <a href="{{ url_for('batches.edit_batch', batch_id=batch.id) }}" class="btn btn-pg-outline">
+    <i class="bi bi-pencil"></i> Edit Batch
+  </a>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Available / Purchased</span>
+      <div class="pg-kpi-value">{{ batch.available_quantity }} <span class="fs-6 text-secondary-pg fw-normal">/ {{ batch.purchased_quantity }}</span></div>
+      <span class="pg-kpi-meta">{{ 'Sellable on POS' if batch.is_sellable else 'Blocked from POS' }}</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Expiry Countdown</span>
+      <div class="pg-kpi-value {% if batch.days_remaining <= 30 %}text-danger{% endif %}">
+        {% if batch.days_remaining < 0 %}{{ batch.days_remaining|abs }}d ago{% else %}{{ batch.days_remaining }}d{% endif %}
+      </div>
+      <span class="pg-kpi-meta">Expires {{ batch.expiry_date }}</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Purchase Price</span>
+      <div class="pg-kpi-value">{{ batch.purchase_price_paise|inr }}</div>
+      <span class="pg-kpi-meta">Mfg {{ batch.manufacturing_date }} · Rec {{ batch.received_date }}</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Potential Loss</span>
+      <div class="pg-kpi-value {% if batch.potential_loss_paise > 0 %}text-danger{% endif %}">{{ batch.potential_loss_paise|inr }}</div>
+      <span class="pg-kpi-meta">Stock cost value: {{ batch.stock_value_paise|inr }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Status Transition Controls -->
+  <div class="col-lg-6">
+    <div class="pg-card h-100">
+      <div class="pg-card-header">
+        <h2 class="pg-card-title">Status Transition Controls</h2>
+        <span class="small text-secondary-pg">Current: <strong>{{ batch.status }}</strong></span>
+      </div>
+      <div class="pg-card-body">
+        {% if allowed_transitions %}
+        <form method="post" action="{{ url_for('batches.change_status', batch_id=batch.id) }}"
+              data-confirm="Confirm this batch status transition? Returning or disposing a batch sets available quantity to 0 and is final.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('batches.view_batch', batch_id=batch.id) }}">
+          <div class="mb-3">
+            <label for="new_status" class="form-label">Target Status</label>
+            <select id="new_status" name="new_status" class="form-select" required>
+              <option value="">Choose next allowed status...</option>
+              {% for target in allowed_transitions %}
+              <option value="{{ target }}">{{ target }}{% if target in ('RETURNED', 'DISPOSED') %} (Final — zeroes stock){% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="reason" class="form-label">Reason (Recorded in Audit Log) <span class="text-danger">*</span></label>
+            <textarea id="reason" name="reason" rows="2" class="form-control" required placeholder="e.g. Damaged packaging, manufacturer recall notice, expired disposal..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-pg-primary">
+            <i class="bi bi-arrow-repeat"></i> Update Batch Status
+          </button>
+        </form>
+        {% else %}
+        <div class="text-secondary-pg small">
+          <i class="bi bi-info-circle me-1"></i>
+          {% if batch.status in ('RETURNED', 'DISPOSED') %}
+            This batch is in a final state (<strong>{{ batch.status }}</strong>). No further status transitions are permitted.
+          {% else %}
+            No status transitions are available for your role (<strong>{{ current_user.role }}</strong>) on a <strong>{{ batch.status }}</strong> batch.
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Stock Adjustment -->
+  <div class="col-lg-6">
+    <div class="pg-card h-100">
+      <div class="pg-card-header">
+        <h2 class="pg-card-title">Stock Adjustment</h2>
+        <span class="pg-badge badge-active">ADMIN Only</span>
+      </div>
+      <div class="pg-card-body">
+        {% if is_admin and batch.status not in ('RETURNED', 'DISPOSED') %}
+        <form method="post" action="{{ url_for('stock.adjust') }}"
+              data-confirm="Record this stock adjustment? It will update available quantity and lock batch metadata.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="batch_id" value="{{ batch.id }}">
+          <input type="hidden" name="next" value="{{ url_for('batches.view_batch', batch_id=batch.id) }}">
+          <div class="mb-3">
+            <label for="new_quantity" class="form-label">New Available Quantity (Current: {{ batch.available_quantity }})</label>
+            <input type="number" min="0" step="1" id="new_quantity" name="new_quantity" class="form-control tabular-nums" value="{{ batch.available_quantity }}" required>
+          </div>
+          <div class="mb-3">
+            <label for="adj_reason" class="form-label">Adjustment Reason <span class="text-danger">*</span></label>
+            <textarea id="adj_reason" name="reason" rows="2" class="form-control" required placeholder="e.g. Physical shelf count discrepancy, breakage..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-pg-outline">
+            <i class="bi bi-sliders"></i> Apply Adjustment
+          </button>
+        </form>
+        {% elif batch.status in ('RETURNED', 'DISPOSED') %}
+        <div class="text-secondary-pg small">Cannot adjust stock on a finalized ({{ batch.status }}) batch.</div>
+        {% else %}
+        <div class="text-secondary-pg small">Only administrators can perform manual stock quantity adjustments.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Movement Audit History -->
+<div class="pg-card">
+  <div class="pg-card-header">
+    <h2 class="pg-card-title">Complete Movement &amp; Status Audit Log</h2>
+    <span class="small text-secondary-pg">{{ movements|length }} event(s)</span>
+  </div>
+  <div class="pg-table-wrap">
+    {% if movements %}
+    <table class="pg-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Type</th>
+          <th>Quantity Change</th>
+          <th>Status Change</th>
+          <th>Reason / Invoice</th>
+          <th>Responsible User</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for mv in movements %}
+        <tr>
+          <td class="small tabular-nums">{{ mv.created_at }}</td>
+          <td><span class="pg-badge badge-{{ mv.movement_type|lower }}">{{ mv.movement_type|replace('_', ' ') }}</span></td>
+          <td class="tabular-nums small">{{ mv.previous_quantity }} → <strong>{{ mv.new_quantity }}</strong></td>
+          <td class="small">{{ mv.previous_status or '—' }} → <strong>{{ mv.new_status or '—' }}</strong></td>
+          <td class="small">
+            {{ mv.reason }}
+            {% if mv.invoice_number and mv.sale_id %}
+              <a href="{{ url_for('sales.invoice', sale_id=mv.sale_id) }}" class="ms-1 fw-medium">({{ mv.invoice_number }})</a>
+            {% endif %}
+          </td>
+          <td class="small">{{ mv.user_name }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="pg-empty-state py-4"><i class="bi bi-clock-history"></i>No movements recorded.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,474 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">{{ greeting }}, {{ current_user.full_name.split()[0] }}</h1>
+    <p class="pg-page-subtitle">{{ current_date_display }} · Live Asia/Kolkata pharmacy snapshot</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('sales.pos') }}" class="btn btn-pg-primary">
+      <i class="bi bi-cart-plus"></i> Process Sale
+    </a>
+    <a href="{{ url_for('batches.add_batch') }}" class="btn btn-pg-outline">
+      <i class="bi bi-box-seam"></i> Add Batch
+    </a>
+    <a href="{{ url_for('expiry.center') }}" class="btn btn-pg-outline">
+      <i class="bi bi-shield-exclamation"></i> Expiry Center
+    </a>
+    <a href="{{ url_for('reports.index') }}" class="btn btn-pg-outline">
+      <i class="bi bi-file-earmark-spreadsheet"></i> Reports
+    </a>
+  </div>
+</div>
+
+<!-- 7 KPI Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('medicines.list_medicines') }}" class="text-decoration-none">
+      <div class="pg-kpi-card">
+        <div class="pg-kpi-top">
+          <span class="pg-kpi-label">Medicines</span>
+          <span class="pg-kpi-icon forest"><i class="bi bi-capsule-pill"></i></span>
+        </div>
+        <div class="pg-kpi-value">{{ kpis.total_medicines }}</div>
+        <div class="pg-kpi-meta">Active catalog items</div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('stock.overview') }}" class="text-decoration-none">
+      <div class="pg-kpi-card">
+        <div class="pg-kpi-top">
+          <span class="pg-kpi-label">Available Stock</span>
+          <span class="pg-kpi-icon emerald"><i class="bi bi-boxes"></i></span>
+        </div>
+        <div class="pg-kpi-value">{{ kpis.available_stock }}</div>
+        <div class="pg-kpi-meta">Sellable units ready</div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('stock.overview', stock_status='LOW STOCK') }}" class="text-decoration-none">
+      <div class="pg-kpi-card">
+        <div class="pg-kpi-top">
+          <span class="pg-kpi-label">Low Stock</span>
+          <span class="pg-kpi-icon amber"><i class="bi bi-exclamation-triangle"></i></span>
+        </div>
+        <div class="pg-kpi-value">{{ kpis.low_stock_count }}</div>
+        <div class="pg-kpi-meta">Low &amp; out-of-stock</div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('expiry.center', class='NEAR_EXPIRY') }}" class="text-decoration-none">
+      <div class="pg-kpi-card">
+        <div class="pg-kpi-top">
+          <span class="pg-kpi-label">Near Expiry</span>
+          <span class="pg-kpi-icon sky"><i class="bi bi-hourglass-split"></i></span>
+        </div>
+        <div class="pg-kpi-value">{{ kpis.near_expiry_count }}</div>
+        <div class="pg-kpi-meta">0–90 days left</div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('expiry.center', class='EXPIRED') }}" class="text-decoration-none">
+      <div class="pg-kpi-card">
+        <div class="pg-kpi-top">
+          <span class="pg-kpi-label">Expired</span>
+          <span class="pg-kpi-icon red"><i class="bi bi-x-octagon"></i></span>
+        </div>
+        <div class="pg-kpi-value text-danger">{{ kpis.expired_count }}</div>
+        <div class="pg-kpi-meta">Blocked from sale</div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('sales.history', date_from=today_ist_iso, date_to=today_ist_iso) }}" class="text-decoration-none">
+      <div class="pg-kpi-card">
+        <div class="pg-kpi-top">
+          <span class="pg-kpi-label">Today's Revenue</span>
+          <span class="pg-kpi-icon emerald"><i class="bi bi-currency-rupee"></i></span>
+        </div>
+        <div class="pg-kpi-value" style="font-size:1.32rem;">{{ kpis.today_revenue_paise|inr }}</div>
+        <div class="pg-kpi-meta">{{ kpis.today_sales_count }} invoice(s) today</div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-12 col-md-4 col-xl">
+    <a href="{{ url_for('reports.index', type='financial_loss') }}" class="text-decoration-none">
+      <div class="pg-kpi-card">
+        <div class="pg-kpi-top">
+          <span class="pg-kpi-label">Potential Loss</span>
+          <span class="pg-kpi-icon red"><i class="bi bi-graph-down-arrow"></i></span>
+        </div>
+        <div class="pg-kpi-value text-danger" style="font-size:1.32rem;">{{ kpis.potential_loss_paise|inr }}</div>
+        <div class="pg-kpi-meta">Expired &amp; near-expiry cost</div>
+      </div>
+    </a>
+  </div>
+</div>
+
+{% if kpis.total_medicines == 0 and kpis.today_sales_count == 0 %}
+<div class="pg-card mb-4" style="border-left: 4px solid var(--pg-primary);">
+  <div class="pg-card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+      <h2 class="h6 fw-bold mb-1" style="color:var(--pg-forest);">Welcome to {{ pharmacy_settings.pharmacy_name }}!</h2>
+      <p class="small text-secondary-pg mb-0">Your inventory is currently empty. Add your first supplier and medicine, then record a batch purchase to begin FEFO sales tracking.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if is_admin %}
+      <a href="{{ url_for('suppliers.add_supplier') }}" class="btn btn-pg-outline btn-sm">
+        <i class="bi bi-truck"></i> Register First Supplier
+      </a>
+      <a href="{{ url_for('medicines.add_medicine') }}" class="btn btn-pg-primary btn-sm">
+        <i class="bi bi-plus-lg"></i> Add First Medicine
+      </a>
+      {% else %}
+      <a href="{{ url_for('batches.add_batch') }}" class="btn btn-pg-primary btn-sm">
+        <i class="bi bi-box-seam"></i> Add First Batch
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="pg-card h-100">
+      <div class="pg-card-header">
+        <h2 class="pg-card-title">Sales Revenue (Last 10 Days)</h2>
+        <span class="small text-secondary-pg">INR · Live database records</span>
+      </div>
+      <div class="pg-card-body">
+        {% if charts.sales_values | sum > 0 %}
+        <div style="height: 260px; position: relative;">
+          <canvas id="salesLineChart"></canvas>
+        </div>
+        {% else %}
+        <div class="pg-empty-state" style="padding: 64px 20px;">
+          <i class="bi bi-graph-up"></i>
+          <div class="fw-semibold mb-1">No sales recorded yet</div>
+          <div class="small mb-3">Revenue trends appear here automatically as sales are completed.</div>
+          <a href="{{ url_for('sales.pos') }}" class="btn btn-pg-primary btn-sm">Create Your First Sale</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="pg-card h-100">
+      <div class="pg-card-header">
+        <h2 class="pg-card-title">Medicine Categories</h2>
+        <span class="small text-secondary-pg">{{ kpis.total_medicines }} active</span>
+      </div>
+      <div class="pg-card-body">
+        {% if charts.category_values | length > 0 %}
+        <div style="height: 260px; position: relative;">
+          <canvas id="categoryDoughnutChart"></canvas>
+        </div>
+        {% else %}
+        <div class="pg-empty-state" style="padding: 64px 20px;">
+          <i class="bi bi-pie-chart"></i>
+          <div class="fw-semibold mb-1">No medicines yet</div>
+          <div class="small mb-3">Add medicines to visualize category distribution.</div>
+          {% if is_admin %}
+          <a href="{{ url_for('medicines.add_medicine') }}" class="btn btn-pg-outline btn-sm">Add First Medicine</a>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Expiry Bar Chart + Priority Alerts -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="pg-card h-100">
+      <div class="pg-card-header">
+        <h2 class="pg-card-title">Units by Expiry Window</h2>
+        <a href="{{ url_for('expiry.center') }}" class="small fw-medium">Open center</a>
+      </div>
+      <div class="pg-card-body">
+        {% if charts.expiry_values | sum > 0 %}
+        <div style="height: 255px; position: relative;">
+          <canvas id="expiryBarChart"></canvas>
+        </div>
+        {% else %}
+        <div class="pg-empty-state" style="padding: 60px 20px;">
+          <i class="bi bi-boxes"></i>
+          <div class="fw-semibold mb-1">No batch stock yet</div>
+          <div class="small mb-3">Add a medicine batch to start live expiry tracking.</div>
+          <a href="{{ url_for('batches.add_batch') }}" class="btn btn-pg-outline btn-sm">Add First Batch</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="pg-card h-100">
+      <div class="pg-card-header">
+        <h2 class="pg-card-title">Critical Expiry &amp; Low-Stock Alerts</h2>
+        <span class="pg-badge badge-expired">{{ critical_expiry_alerts|length + low_stock_alerts|length }} Priority</span>
+      </div>
+      <div class="pg-card-body p-0">
+        <div class="row g-0">
+          <div class="col-md-6 border-end">
+            <div class="px-3 py-2 bg-light border-bottom small fw-semibold text-danger">
+              <i class="bi bi-clock-history me-1"></i> Expired &amp; Critical (≤30d)
+            </div>
+            {% if critical_expiry_alerts %}
+              <ul class="list-group list-group-flush">
+                {% for b in critical_expiry_alerts %}
+                <li class="list-group-item px-3 py-2 d-flex justify-content-between align-items-center gap-2">
+                  <div class="min-w-0">
+                    <a href="{{ url_for('batches.view_batch', batch_id=b.id) }}" class="small fw-semibold text-truncate d-block text-dark">{{ b.medicine_name }}</a>
+                    <span class="text-secondary-pg" style="font-size:0.75rem;">{{ b.batch_number }} · {{ b.available_quantity }} units</span>
+                  </div>
+                  <span class="pg-badge {{ b.expiry_meta.css }}">
+                    {% if b.days_remaining < 0 %}{{ b.days_remaining|abs }}d ago{% else %}{{ b.days_remaining }}d left{% endif %}
+                  </span>
+                </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <div class="p-4 text-center small text-secondary-pg">No critical expiry alerts.</div>
+            {% endif %}
+          </div>
+
+          <div class="col-md-6">
+            <div class="px-3 py-2 bg-light border-bottom small fw-semibold" style="color:var(--pg-warning-dark);">
+              <i class="bi bi-box-seam me-1"></i> Low &amp; Out of Stock
+            </div>
+            {% if low_stock_alerts %}
+              <ul class="list-group list-group-flush">
+                {% for m in low_stock_alerts %}
+                <li class="list-group-item px-3 py-2 d-flex justify-content-between align-items-center gap-2">
+                  <div class="min-w-0">
+                    <a href="{{ url_for('medicines.view_medicine', medicine_id=m.id) }}" class="small fw-semibold text-truncate d-block text-dark">{{ m.name }}</a>
+                    <span class="text-secondary-pg" style="font-size:0.75rem;">{{ m.strength }} · Reorder ≤ {{ m.reorder_level }}</span>
+                  </div>
+                  <span class="pg-badge {{ 'badge-out-of-stock' if m.stock_status == 'OUT OF STOCK' else 'badge-low-stock' }}">
+                    {{ m.sellable_stock }} units
+                  </span>
+                </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <div class="p-4 text-center small text-secondary-pg">All medicines are adequately stocked.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Activity Row -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="pg-card h-100">
+      <div class="pg-card-header">
+        <h2 class="pg-card-title">Recent Sales</h2>
+        <a href="{{ url_for('sales.history') }}" class="small fw-medium">View all</a>
+      </div>
+      <div class="pg-table-wrap">
+        {% if recent_sales %}
+        <table class="pg-table">
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Cashier</th>
+              <th class="text-end">Units</th>
+              <th class="text-end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in recent_sales %}
+            <tr>
+              <td>
+                <a href="{{ url_for('sales.invoice', sale_id=s.id) }}" class="fw-semibold">{{ s.invoice_number }}</a>
+                <div class="text-secondary-pg" style="font-size:0.74rem;">{{ s.sale_date }}</div>
+              </td>
+              <td class="small">{{ s.cashier }}</td>
+              <td class="text-end tabular-nums">{{ s.total_items }}</td>
+              <td class="text-end tabular-nums fw-semibold">{{ s.total_amount_paise|inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="pg-empty-state py-4"><i class="bi bi-receipt"></i>No sales recorded yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="pg-card h-100">
+      <div class="pg-card-header">
+        <h2 class="pg-card-title">Recent Stock Movements</h2>
+        <a href="{{ url_for('stock.overview', tab='movements') }}" class="small fw-medium">Full log</a>
+      </div>
+      <div class="pg-table-wrap">
+        {% if recent_movements %}
+        <table class="pg-table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Medicine / Batch</th>
+              <th class="text-end">Change</th>
+              <th>By</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for mv in recent_movements %}
+            <tr>
+              <td><span class="pg-badge badge-{{ mv.movement_type|lower }}">{{ mv.movement_type|replace('_', ' ') }}</span></td>
+              <td>
+                <div class="small fw-semibold">{{ mv.medicine_name }}</div>
+                <div class="text-secondary-pg" style="font-size:0.74rem;">{{ mv.batch_number }}</div>
+              </td>
+              <td class="text-end tabular-nums small">
+                {{ mv.previous_quantity }} → <strong>{{ mv.new_quantity }}</strong>
+              </td>
+              <td class="small">{{ mv.user_name.split()[0] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="pg-empty-state py-4"><i class="bi bi-arrow-left-right"></i>No stock movements recorded yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const chartData = {{ charts | tojson }};
+    Chart.defaults.font.family = '"Inter", system-ui, -apple-system, sans-serif';
+    Chart.defaults.color = '#64748B';
+
+    // 1. Sales Revenue Line Chart
+    const salesCtx = document.getElementById('salesLineChart');
+    if (salesCtx) {
+      new Chart(salesCtx, {
+        type: 'line',
+        data: {
+          labels: chartData.sales_labels,
+          datasets: [{
+            label: 'Revenue (₹)',
+            data: chartData.sales_values,
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.09)',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.34,
+            pointRadius: 3.5,
+            pointHoverRadius: 6,
+            pointBackgroundColor: '#059669',
+            pointBorderColor: '#FFFFFF',
+            pointBorderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ' ₹' + Number(ctx.parsed.y).toLocaleString('en-IN', { minimumFractionDigits: 2 })
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: '#EEF3F1' },
+              ticks: { callback: (v) => '₹' + v }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // 2. Category Doughnut Chart
+    const catCtx = document.getElementById('categoryDoughnutChart');
+    if (catCtx) {
+      new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+          labels: chartData.category_labels,
+          datasets: [{
+            data: chartData.category_values,
+            backgroundColor: [
+              '#059669', '#064E3B', '#10B981', '#0284C7', '#F59E0B',
+              '#34D399', '#64748B', '#0EA5E9', '#D97706', '#14B8A6',
+              '#6EE7B7', '#94A3B8'
+            ],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { boxWidth: 10, padding: 10, font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // 3. Upcoming Expiry Bar Chart
+    const expCtx = document.getElementById('expiryBarChart');
+    if (expCtx) {
+      new Chart(expCtx, {
+        type: 'bar',
+        data: {
+          labels: chartData.expiry_labels,
+          datasets: [{
+            label: 'Units Held',
+            data: chartData.expiry_values,
+            backgroundColor: ['#DC2626', '#E11D48', '#F59E0B', '#0284C7', '#059669'],
+            borderRadius: 6,
+            maxBarThickness: 42
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#EEF3F1' } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

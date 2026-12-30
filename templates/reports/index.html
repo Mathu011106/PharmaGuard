@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Reports & Exports{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>Reports</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">Reports &amp; CSV Export</h1>
+    <p class="pg-page-subtitle">{{ pharmacy_settings.pharmacy_name }} · Generate live operational and financial reports directly from SQLite.</p>
+  </div>
+  <a href="{{ url_for('reports.export_csv', type=selected_type, date_from=date_from, date_to=date_to) }}" class="btn btn-pg-primary">
+    <i class="bi bi-download"></i> Export CSV
+  </a>
+</div>
+
+<!-- Report Selector Pills -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for key, label in report_types.items() %}
+  <a href="{{ url_for('reports.index', type=key) }}"
+     class="btn btn-sm {% if selected_type == key %}btn-pg-primary{% else %}btn-pg-outline{% endif %}">
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  {% for label, value in summary.items() %}
+  <div class="col-6 col-md-4">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">{{ label }}</span>
+      <div class="pg-kpi-value">{{ value }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="pg-card">
+  <div class="pg-card-header flex-wrap">
+    <h2 class="pg-card-title">{{ report_title }}</h2>
+    {% if uses_dates %}
+    <form method="get" action="{{ url_for('reports.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+      <input type="hidden" name="type" value="{{ selected_type }}">
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm" style="width:auto;" aria-label="From date">
+      <span class="small text-secondary-pg">to</span>
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm" style="width:auto;" aria-label="To date">
+      <button type="submit" class="btn btn-pg-primary btn-sm">Apply Dates</button>
+      {% if date_from or date_to %}
+      <a href="{{ url_for('reports.index', type=selected_type) }}" class="btn btn-pg-outline btn-sm">Clear</a>
+      {% endif %}
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="pg-table-wrap">
+    {% if rows %}
+    <table class="pg-table">
+      <thead>
+        <tr>
+          {% for h in headers %}
+          <th>{{ h }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          {% for cell in row %}
+          <td class="small {% if cell is number %}tabular-nums{% endif %}">{{ cell }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="pg-empty-state">
+      <i class="bi bi-file-earmark-spreadsheet"></i>
+      <div class="fw-semibold mb-1">No records found for this report</div>
+      <div class="small">Try adjusting the date range or selecting another report type.</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Medicine Batches{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>Medicine Batches</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">Medicine Batches</h1>
+    <p class="pg-page-subtitle">{{ batches|length }} batch(es) shown · Sorted by earliest expiry date first (FEFO).</p>
+  </div>
+  <a href="{{ url_for('batches.add_batch') }}" class="btn btn-pg-primary">
+    <i class="bi bi-plus-lg"></i> Add Batch Purchase
+  </a>
+</div>
+
+<div class="pg-card">
+  <form method="get" action="{{ url_for('batches.list_batches') }}" class="pg-filter-bar">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label mb-1">Search</label>
+        <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Batch no., medicine, supplier...">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label mb-1">Medicine</label>
+        <select name="medicine_id" class="form-select form-select-sm">
+          <option value="">All Medicines</option>
+          {% for m in medicines %}
+          <option value="{{ m.id }}" {% if selected_medicine_id == m.id %}selected{% endif %}>{{ m.name }} {{ m.strength }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label mb-1">Expiry Class</label>
+        <select name="expiry" class="form-select form-select-sm">
+          <option value="">All Windows</option>
+          <option value="NEAR_EXPIRY" {% if selected_expiry == 'NEAR_EXPIRY' %}selected{% endif %}>Near Expiry (0–90d)</option>
+          {% for cls in expiry_classes %}
+          <option value="{{ cls }}" {% if selected_expiry == cls %}selected{% endif %}>{{ cls|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label mb-1">Batch Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          {% for st in batch_statuses %}
+          <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-pg-primary btn-sm flex-grow-1 justify-content-center">Filter</button>
+        <a href="{{ url_for('batches.list_batches') }}" class="btn btn-pg-outline btn-sm" title="Clear filters"><i class="bi bi-x-lg"></i></a>
+      </div>
+    </div>
+  </form>
+
+  <div class="pg-table-wrap">
+    {% if batches %}
+    <table class="pg-table">
+      <thead>
+        <tr>
+          <th>Batch No.</th>
+          <th>Medicine</th>
+          <th>Supplier</th>
+          <th>Expiry Date</th>
+          <th>Days Left</th>
+          <th>Expiry Class</th>
+          <th class="text-end">Avail / Purch</th>
+          <th class="text-end">Cost/Unit</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in batches %}
+        <tr class="pg-row-{{ b.expiry_class|lower }}">
+          <td><a href="{{ url_for('batches.view_batch', batch_id=b.id) }}" class="fw-semibold">{{ b.batch_number }}</a></td>
+          <td>
+            <div class="fw-medium">{{ b.medicine_name }}</div>
+            <div class="text-secondary-pg" style="font-size:0.75rem;">{{ b.strength }} · {{ b.dosage_form }}</div>
+          </td>
+          <td class="small">{{ b.supplier_name }}</td>
+          <td class="tabular-nums small fw-medium">{{ b.expiry_date }}</td>
+          <td class="tabular-nums small fw-bold {% if b.days_remaining < 0 %}text-danger{% elif b.days_remaining <= 30 %}text-danger{% elif b.days_remaining <= 60 %}text-warning{% endif %}">
+            {% if b.days_remaining < 0 %}{{ b.days_remaining }}d{% else %}+{{ b.days_remaining }}d{% endif %}
+          </td>
+          <td><span class="pg-badge {{ b.expiry_meta.css }}">{{ b.expiry_meta.label }}</span></td>
+          <td class="text-end tabular-nums"><strong>{{ b.available_quantity }}</strong> / {{ b.purchased_quantity }}</td>
+          <td class="text-end tabular-nums">{{ b.purchase_price_paise|inr }}</td>
+          <td><span class="pg-badge badge-{{ b.status|lower }}">{{ b.status }}</span></td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('batches.view_batch', batch_id=b.id) }}" class="btn btn-sm btn-pg-outline py-1 px-2" title="Inspect batch"><i class="bi bi-eye"></i></a>
+            {% if is_admin %}
+            <a href="{{ url_for('batches.edit_batch', batch_id=b.id) }}" class="btn btn-sm btn-pg-outline py-1 px-2" title="Edit batch"><i class="bi bi-pencil"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="pg-empty-state">
+      <i class="bi bi-boxes"></i>
+      <div class="fw-semibold mb-1">No batches matched your filters</div>
+      <div class="small">Clear filters or record a new medicine batch purchase.</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

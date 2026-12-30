@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" width="480" height="420" fill="none" role="img" aria-label="Smart pharmacy analytics illustration">
+  <rect x="28" y="34" width="424" height="304" rx="18" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+  <rect x="54" y="64" width="120" height="12" rx="6" fill="rgba(255,255,255,0.28)"/>
+  <rect x="54" y="86" width="76" height="8" rx="4" fill="rgba(255,255,255,0.14)"/>
+  <circle cx="408" cy="70" r="8" fill="#10B981"/>
+  <circle cx="384" cy="70" r="8" fill="rgba(245,158,11,0.75)"/>
+  <circle cx="360" cy="70" r="8" fill="rgba(255,255,255,0.18)"/>
+
+  <!-- Metric cards -->
+  <rect x="54" y="118" width="112" height="68" rx="12" fill="rgba(255,255,255,0.09)" stroke="rgba(255,255,255,0.1)"/>
+  <rect x="70" y="135" width="42" height="8" rx="4" fill="rgba(255,255,255,0.32)"/>
+  <rect x="70" y="152" width="66" height="16" rx="5" fill="#10B981"/>
+
+  <rect x="184" y="118" width="112" height="68" rx="12" fill="rgba(255,255,255,0.09)" stroke="rgba(255,255,255,0.1)"/>
+  <rect x="200" y="135" width="52" height="8" rx="4" fill="rgba(255,255,255,0.32)"/>
+  <rect x="200" y="152" width="58" height="16" rx="5" fill="#F59E0B"/>
+
+  <rect x="314" y="118" width="112" height="68" rx="12" fill="rgba(255,255,255,0.09)" stroke="rgba(255,255,255,0.1)"/>
+  <rect x="330" y="135" width="48" height="8" rx="4" fill="rgba(255,255,255,0.32)"/>
+  <rect x="330" y="152" width="68" height="16" rx="5" fill="rgba(255,255,255,0.82)"/>
+
+  <!-- Chart panel -->
+  <rect x="54" y="206" width="234" height="108" rx="12" fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.08)"/>
+  <path d="M74 288 L112 268 L148 274 L186 246 L224 252 L268 228" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="112" cy="268" r="4" fill="#34D399"/>
+  <circle cx="186" cy="246" r="4" fill="#34D399"/>
+  <circle cx="268" cy="228" r="4.5" fill="#FFFFFF"/>
+
+  <!-- Expiry bars -->
+  <rect x="306" y="206" width="120" height="108" rx="12" fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.08)"/>
+  <rect x="324" y="274" width="14" height="24" rx="4" fill="#DC2626"/>
+  <rect x="347" y="256" width="14" height="42" rx="4" fill="#F59E0B"/>
+  <rect x="370" y="242" width="14" height="56" rx="4" fill="#38BDF8"/>
+  <rect x="393" y="226" width="14" height="72" rx="4" fill="#10B981"/>
+
+  <!-- Floating FEFO badge -->
+  <rect x="292" y="314" width="160" height="56" rx="14" fill="#FFFFFF" filter="none"/>
+  <circle cx="324" cy="342" r="14" fill="#ECFDF5"/>
+  <path d="M318 342.5L322.2 346.5L330 338" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="348" y="331" width="84" height="9" rx="4.5" fill="#172B2A"/>
+  <rect x="348" y="346" width="60" height="7" rx="3.5" fill="#64748B"/>
+</svg>

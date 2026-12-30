@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% block title %}Stock Management{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>Stock Management</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">Stock Management</h1>
+    <p class="pg-page-subtitle">Real-time sellable stock calculated strictly from ACTIVE, non-expired medicine batches.</p>
+  </div>
+  {% if is_admin %}
+  <button type="button" class="btn btn-pg-primary" data-bs-toggle="modal" data-bs-target="#adjustStockModal">
+    <i class="bi bi-sliders"></i> Adjust Batch Stock
+  </button>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Total Sellable Units</span>
+      <div class="pg-kpi-value">{{ total_sellable_units }}</div>
+      <span class="pg-kpi-meta">Eligible for POS sale</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">In Stock</span>
+      <div class="pg-kpi-value text-success">{{ in_stock_count }}</div>
+      <span class="pg-kpi-meta">Above reorder level</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Low Stock</span>
+      <div class="pg-kpi-value" style="color:var(--pg-warning-dark);">{{ low_stock_meds|length }}</div>
+      <span class="pg-kpi-meta">At or below reorder level</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="pg-kpi-card">
+      <span class="pg-kpi-label">Out of Stock</span>
+      <div class="pg-kpi-value text-danger">{{ out_of_stock_meds|length }}</div>
+      <span class="pg-kpi-meta">Immediate restock needed</span>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-3" role="tablist">
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'overview' %}active fw-semibold{% endif %}" href="{{ url_for('stock.overview', tab='overview', q=search, stock_status=selected_stock_status) }}">
+      <i class="bi bi-layers me-1"></i> Inventory Overview
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'alerts' %}active fw-semibold{% endif %}" href="{{ url_for('stock.overview', tab='alerts') }}">
+      <i class="bi bi-exclamation-triangle me-1"></i> Alerts ({{ low_stock_meds|length + out_of_stock_meds|length }})
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'batches' %}active fw-semibold{% endif %}" href="{{ url_for('stock.overview', tab='batches', q=search) }}">
+      <i class="bi bi-boxes me-1"></i> Batch Availability
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'movements' %}active fw-semibold{% endif %}" href="{{ url_for('stock.overview', tab='movements', q=search, movement_type=selected_movement_type) }}">
+      <i class="bi bi-clock-history me-1"></i> Movement History
+    </a>
+  </li>
+</ul>
+
+{% if active_tab == 'alerts' %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="pg-card h-100">
+      <div class="pg-card-header"><h2 class="pg-card-title text-danger">Out of Stock ({{ out_of_stock_meds|length }})</h2></div>
+      <div class="pg-table-wrap">
+        {% if out_of_stock_meds %}
+        <table class="pg-table">
+          <thead><tr><th>Medicine</th><th class="text-end">Reorder</th><th class="text-end">Held</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for m in out_of_stock_meds %}
+            <tr>
+              <td><a href="{{ url_for('medicines.view_medicine', medicine_id=m.id) }}" class="fw-semibold text-dark">{{ m.name }} {{ m.strength }}</a></td>
+              <td class="text-end tabular-nums">{{ m.reorder_level }}</td>
+              <td class="text-end tabular-nums text-secondary-pg">{{ m.total_held_stock }}</td>
+              <td class="text-end"><a href="{{ url_for('batches.add_batch', medicine_id=m.id) }}" class="btn btn-sm btn-pg-primary py-1 px-2">Restock</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="pg-empty-state py-4"><i class="bi bi-check-circle text-success"></i>No out-of-stock medicines.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="pg-card h-100">
+      <div class="pg-card-header"><h2 class="pg-card-title" style="color:var(--pg-warning-dark);">Low Stock ({{ low_stock_meds|length }})</h2></div>
+      <div class="pg-table-wrap">
+        {% if low_stock_meds %}
+        <table class="pg-table">
+          <thead><tr><th>Medicine</th><th class="text-end">Sellable</th><th class="text-end">Reorder</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for m in low_stock_meds %}
+            <tr>
+              <td><a href="{{ url_for('medicines.view_medicine', medicine_id=m.id) }}" class="fw-semibold text-dark">{{ m.name }} {{ m.strength }}</a></td>
+              <td class="text-end tabular-nums fw-bold">{{ m.sellable_stock }}</td>
+              <td class="text-end tabular-nums">{{ m.reorder_level }}</td>
+              <td class="text-end"><a href="{{ url_for('batches.add_batch', medicine_id=m.id) }}" class="btn btn-sm btn-pg-outline py-1 px-2">Add Batch</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="pg-empty-state py-4"><i class="bi bi-check-circle text-success"></i>No low-stock medicines.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% elif active_tab == 'batches' %}
+<div class="pg-card">
+  <div class="pg-table-wrap">
+    <table class="pg-table">
+      <thead><tr><th>Batch</th><th>Medicine</th><th>Expiry</th><th class="text-end">Available</th><th>Sellable?</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for b in batches %}
+        <tr>
+          <td><a href="{{ url_for('batches.view_batch', batch_id=b.id) }}" class="fw-semibold">{{ b.batch_number }}</a></td>
+          <td>{{ b.medicine_name }} <span class="text-secondary-pg small">{{ b.strength }}</span></td>
+          <td class="tabular-nums small">{{ b.expiry_date }}</td>
+          <td class="text-end tabular-nums fw-bold">{{ b.available_quantity }}</td>
+          <td><span class="pg-badge {{ 'badge-active' if b.is_sellable else 'badge-expired' }}">{{ 'Yes' if b.is_sellable else 'Blocked' }}</span></td>
+          <td><span class="pg-badge badge-{{ b.status|lower }}">{{ b.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% elif active_tab == 'movements' %}
+<div class="pg-card">
+  <form method="get" action="{{ url_for('stock.overview') }}" class="pg-filter-bar">
+    <input type="hidden" name="tab" value="movements">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Filter by batch, medicine, or reason...">
+      </div>
+      <div class="col-md-4">
+        <select name="movement_type" class="form-select form-select-sm">
+          <option value="">All Movement Types</option>
+          {% for mt in movement_types %}
+          <option value="{{ mt }}" {% if selected_movement_type == mt %}selected{% endif %}>{{ mt|replace('_', ' ') }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-pg-primary btn-sm justify-content-center">Filter</button>
+      </div>
+    </div>
+  </form>
+  <div class="pg-table-wrap">
+    {% if movements %}
+    <table class="pg-table">
+      <thead><tr><th>Timestamp</th><th>Type</th><th>Medicine / Batch</th><th>Qty</th><th>Status</th><th>Reason</th><th>User</th></tr></thead>
+      <tbody>
+        {% for mv in movements %}
+        <tr>
+          <td class="small tabular-nums">{{ mv.created_at }}</td>
+          <td><span class="pg-badge badge-{{ mv.movement_type|lower }}">{{ mv.movement_type|replace('_', ' ') }}</span></td>
+          <td><div class="small fw-semibold">{{ mv.medicine_name }}</div><div class="text-secondary-pg" style="font-size:0.74rem;">{{ mv.batch_number }}</div></td>
+          <td class="tabular-nums small">{{ mv.previous_quantity }} → <strong>{{ mv.new_quantity }}</strong></td>
+          <td class="small">{{ mv.previous_status or '—' }} → {{ mv.new_status or '—' }}</td>
+          <td class="small">
+            {{ mv.reason }}
+            {% if mv.invoice_number and mv.sale_id %}
+              <a href="{{ url_for('sales.invoice', sale_id=mv.sale_id) }}">({{ mv.invoice_number }})</a>
+            {% endif %}
+          </td>
+          <td class="small">{{ mv.user_name }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="pg-empty-state"><i class="bi bi-clock-history"></i>No movements found.</div>
+    {% endif %}
+  </div>
+</div>
+
+{% else %}
+<div class="pg-card">
+  <form method="get" action="{{ url_for('stock.overview') }}" class="pg-filter-bar">
+    <input type="hidden" name="tab" value="overview">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Search medicine name, generic, manufacturer...">
+      </div>
+      <div class="col-md-4">
+        <select name="stock_status" class="form-select form-select-sm">
+          <option value="">All Stock Levels</option>
+          {% for st in ('IN STOCK', 'LOW STOCK', 'OUT OF STOCK') %}
+          <option value="{{ st }}" {% if selected_stock_status == st %}selected{% endif %}>{{ st|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-pg-primary btn-sm justify-content-center">Filter</button>
+      </div>
+    </div>
+  </form>
+  <div class="pg-table-wrap">
+    {% if medicines %}
+    <table class="pg-table">
+      <thead><tr><th>Medicine</th><th>Category</th><th class="text-end">Sellable</th><th class="text-end">Total Held</th><th class="text-end">Reorder Level</th><th>Nearest Expiry</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for m in medicines %}
+        <tr>
+          <td><a href="{{ url_for('medicines.view_medicine', medicine_id=m.id) }}" class="fw-semibold text-dark">{{ m.name }} {{ m.strength }}</a></td>
+          <td class="small">{{ m.category }}</td>
+          <td class="text-end tabular-nums fw-bold">{{ m.sellable_stock }}</td>
+          <td class="text-end tabular-nums text-secondary-pg">{{ m.total_held_stock }}</td>
+          <td class="text-end tabular-nums">{{ m.reorder_level }}</td>
+          <td class="tabular-nums small">{{ m.nearest_expiry_date or '—' }}</td>
+          <td><span class="pg-badge {{ 'badge-in-stock' if m.stock_status == 'IN STOCK' else ('badge-low-stock' if m.stock_status == 'LOW STOCK' else 'badge-out-of-stock') }}">{{ m.stock_status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="pg-empty-state"><i class="bi bi-boxes"></i>No medicines matched your filter.</div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if is_admin %}
+<div class="modal fade" id="adjustStockModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{{ url_for('stock.adjust') }}" class="modal-content border-0 shadow">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ url_for('stock.overview', tab='movements') }}">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fs-6 fw-bold">Manual Stock Adjustment</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="adj_batch_id" class="form-label">Select Batch</label>
+          <select id="adj_batch_id" name="batch_id" class="form-select" required>
+            <option value="">Choose batch...</option>
+            {% for b in adjustable_batches %}
+            <option value="{{ b.id }}">{{ b.medicine_name }} — {{ b.batch_number }} (Current: {{ b.available_quantity }}, {{ b.status }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label for="adj_new_qty" class="form-label">New Available Quantity</label>
+          <input type="number" min="0" step="1" id="adj_new_qty" name="new_quantity" class="form-control tabular-nums" required>
+        </div>
+        <div class="mb-2">
+          <label for="adj_reason_m" class="form-label">Reason (Audit Log) <span class="text-danger">*</span></label>
+          <textarea id="adj_reason_m" name="reason" rows="2" class="form-control" required placeholder="Physical cycle count, breakage, found stock..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-pg-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-pg-primary btn-sm">Record Adjustment</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>My Profile</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">My Profile</h1>
+    <p class="pg-page-subtitle">Manage your personal account details and security credentials.</p>
+  </div>
+  <a href="{{ url_for('profile.change_password') }}" class="btn btn-pg-outline">
+    <i class="bi bi-key"></i> Change Password
+  </a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="pg-card h-100">
+      <div class="pg-card-body text-center py-4">
+        <div class="pg-user-avatar mx-auto mb-3" style="width:68px;height:68px;font-size:1.5rem;">
+          {{ profile_user.full_name.split()[0][0]|upper }}{{ profile_user.full_name.split()[-1][0]|upper if profile_user.full_name.split()|length > 1 else '' }}
+        </div>
+        <h2 class="h5 fw-bold mb-1">{{ profile_user.full_name }}</h2>
+        <div class="small text-secondary-pg mb-2">{{ profile_user.email }}</div>
+        <span class="pg-badge {{ 'badge-active' if profile_user.role == 'ADMIN' else 'badge-upcoming' }}">{{ profile_user.role }}</span>
+
+        <hr class="my-4">
+        <div class="text-start small d-flex flex-column gap-2">
+          <div class="d-flex justify-content-between">
+            <span class="text-secondary-pg">Phone</span>
+            <span class="fw-medium">{{ profile_user.phone or 'Not provided' }}</span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-secondary-pg">Member Since</span>
+            <span class="fw-medium tabular-nums">{{ profile_user.created_at }}</span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-secondary-pg">Last Updated</span>
+            <span class="fw-medium tabular-nums">{{ profile_user.updated_at }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="pg-card">
+      <div class="pg-card-header"><h2 class="pg-card-title">Update Account Information</h2></div>
+      <div class="pg-card-body">
+        <form method="post" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="full_name" class="form-label">Full Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="full_name" name="full_name" value="{{ profile_user.full_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label for="phone" class="form-label">Phone Number <span class="text-danger">*</span></label>
+              <input type="tel" class="form-control" id="phone" name="phone" value="{{ profile_user.phone }}" required>
+            </div>
+            <div class="col-12">
+              <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+              <input type="email" class="form-control" id="email" name="email" value="{{ profile_user.email }}" required>
+            </div>
+            <div class="col-12">
+              <label for="current_password" class="form-label">Current Password <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="password" class="form-control" id="current_password" name="current_password" required placeholder="Confirm your current password to save changes" autocomplete="current-password">
+                <button type="button" class="btn btn-outline-secondary" data-toggle-password="current_password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+              </div>
+              <div class="form-text">Required whenever updating sensitive account details.</div>
+            </div>
+          </div>
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-pg-primary">
+              <i class="bi bi-check-lg"></i> Save Profile Changes
+            </button>
+            <a href="{{ url_for('dashboard.index') }}" class="btn btn-pg-outline">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

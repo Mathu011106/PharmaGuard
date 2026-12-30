@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% block title %}Point of Sale{% endblock %}
+{% block breadcrumb %}
+<nav class="pg-breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+  <i class="bi bi-chevron-right"></i>
+  <span>Point of Sale</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="pg-page-header">
+  <div>
+    <h1 class="pg-page-title">Point of Sale (FEFO Checkout)</h1>
+    <p class="pg-page-subtitle">Automatically deducts earliest-expiry eligible batches in one atomic SQLite transaction. Prices are always verified on the server.</p>
+  </div>
+  <a href="{{ url_for('sales.history') }}" class="btn btn-pg-outline">
+    <i class="bi bi-receipt-cutoff"></i> Sales History
+  </a>
+</div>
+
+<div class="pg-pos-grid">
+  <!-- Left Column: Product Search & Grid -->
+  <div class="pg-card">
+    <div class="pg-card-body">
+      <div class="row g-2 mb-3">
+        <div class="col-md-7">
+          <div class="input-group">
+            <span class="input-group-text bg-white"><i class="bi bi-search text-secondary-pg"></i></span>
+            <input type="search" id="posSearchInput" class="form-control" placeholder="Search medicine name, generic, manufacturer..." autofocus>
+          </div>
+        </div>
+        <div class="col-md-5">
+          <select id="posCategoryFilter" class="form-select">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="pg-product-grid {% if not products %}d-none{% endif %}" id="posProductGrid">
+        {% for p in products %}
+        <div class="pg-product-card {% if p.sellable_stock <= 0 %}out-of-stock{% endif %}"
+             data-name="{{ p.name|lower }} {{ p.generic_name|lower }} {{ p.manufacturer|lower }} {{ p.strength|lower }}"
+             data-category="{{ p.category }}">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="min-w-0">
+              <div class="fw-semibold text-dark text-truncate">{{ p.name }}</div>
+              <div class="text-secondary-pg text-truncate" style="font-size:0.75rem;">{{ p.strength }} · {{ p.dosage_form }}</div>
+            </div>
+            <span class="pg-badge {{ 'badge-in-stock' if p.stock_status == 'IN STOCK' else ('badge-low-stock' if p.stock_status == 'LOW STOCK' else 'badge-out-of-stock') }}" style="font-size:0.66rem;">
+              {{ p.sellable_stock }}
+            </span>
+          </div>
+          <div class="text-secondary-pg text-truncate" style="font-size:0.73rem;">{{ p.generic_name }}</div>
+          <div class="mt-auto pt-2 d-flex justify-content-between align-items-center border-top">
+            <div>
+              <div class="fw-bold tabular-nums" style="color:var(--pg-forest);">{{ p.selling_price_display }}</div>
+              {% if p.nearest_expiry_date %}
+                <div class="text-secondary-pg" style="font-size:0.68rem;">FEFO: {{ p.nearest_expiry_date }}</div>
+              {% else %}
+                <div class="text-danger" style="font-size:0.68rem;">No sellable batch</div>
+              {% endif %}
+            </div>
+            <button type="button"
+                    class="btn btn-sm btn-pg-primary py-1 px-2 js-add-to-cart"
+                    data-id="{{ p.id }}"
+                    data-name="{{ p.name }} {{ p.strength }}"
+                    data-price="{{ p.selling_price_paise }}"
+                    data-stock="{{ p.sellable_stock }}"
+                    {% if p.sellable_stock <= 0 %}disabled{% endif %}>
+              <i class="bi bi-plus-lg"></i> Add
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div id="posNoResults" class="pg-empty-state {% if products %}d-none{% endif %}">
+        <i class="bi bi-capsule-pill"></i>
+        {% if products %}
+          No medicines matched your search.
+        {% else %}
+          <div class="fw-semibold mb-1">No medicines available for sale yet</div>
+          <div class="small mb-3">Add medicines and purchase non-expired batches to begin selling.</div>
+          {% if is_admin %}
+          <a href="{{ url_for('medicines.add_medicine') }}" class="btn btn-pg-primary btn-sm">Add First Medicine</a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Cart & Checkout -->
+  <div class="pg-card pg-cart-sticky">
+    <div class="pg-card-header">
+      <h2 class="pg-card-title"><i class="bi bi-cart3 me-1 text-success"></i> Current Cart</h2>
+      <button type="button" id="clearCartBtn" class="btn btn-sm btn-link text-danger text-decoration-none p-0 d-none">Clear all</button>
+    </div>
+    <div class="pg-card-body">
+      <div id="cartEmptyState" class="pg-empty-state py-4">
+        <i class="bi bi-bag-plus"></i>
+        <div class="fw-semibold small mb-1">Cart is empty</div>
+        <div class="small">Select available medicines on the left to start billing.</div>
+      </div>
+
+      <div id="cartItemsContainer" class="d-flex flex-column gap-2 mb-3"></div>
+
+      <div class="border-top pt-3 mt-2">
+        <div class="d-flex justify-content-between small text-secondary-pg mb-1">
+          <span>Total Units</span>
+          <span id="cartTotalUnits" class="tabular-nums fw-semibold text-dark">0</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-baseline mb-3">
+          <span class="fw-semibold">Estimated Total</span>
+          <span id="cartTotalAmount" class="fs-4 fw-bold tabular-nums" style="color:var(--pg-forest);">₹0.00</span>
+        </div>
+        <div class="small text-secondary-pg mb-3">
+          <i class="bi bi-shield-lock text-success me-1"></i> Final prices, batch FEFO selection, and expiry validation are enforced on the server.
+        </div>
+
+        <form method="post" action="{{ url_for('sales.checkout') }}" id="posCheckoutForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="submission_token" value="{{ submission_token }}">
+          <input type="hidden" name="cart_json" id="cartJsonInput" value="[]">
+          <button type="submit" id="checkoutSubmitBtn" class="btn btn-pg-primary w-100 justify-content-center py-2" disabled>
+            <i class="bi bi-check2-circle"></i> Complete Sale &amp; Generate Invoice
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const cart = new Map();
+    const searchInput = document.getElementById('posSearchInput');
+    const catFilter = document.getElementById('posCategoryFilter');
+    const productCards = Array.from(document.querySelectorAll('.pg-product-card'));
+    const noResults = document.getElementById('posNoResults');
+
+    const cartContainer = document.getElementById('cartItemsContainer');
+    const cartEmpty = document.getElementById('cartEmptyState');
+    const cartUnitsEl = document.getElementById('cartTotalUnits');
+    const cartTotalEl = document.getElementById('cartTotalAmount');
+    const cartJsonInput = document.getElementById('cartJsonInput');
+    const checkoutBtn = document.getElementById('checkoutSubmitBtn');
+    const clearBtn = document.getElementById('clearCartBtn');
+    const checkoutForm = document.getElementById('posCheckoutForm');
+
+    function filterProducts() {
+      const q = (searchInput.value || '').trim().toLowerCase();
+      const cat = catFilter.value || '';
+      let visible = 0;
+      productCards.forEach(function (card) {
+        const matchText = !q || card.dataset.name.includes(q);
+        const matchCat = !cat || card.dataset.category === cat;
+        const show = matchText && matchCat;
+        card.classList.toggle('d-none', !show);
+        if (show) visible++;
+      });
+      noResults.classList.toggle('d-none', visible > 0);
+    }
+
+    function renderCart() {
+      cartContainer.innerHTML = '';
+      let totalUnits = 0;
+      let totalPaise = 0;
+      const payload = [];
+
+      cart.forEach(function (item) {
+        totalUnits += item.quantity;
+        const lineTotal = item.quantity * item.pricePaise;
+        totalPaise += lineTotal;
+        payload.push({ medicine_id: item.id, quantity: item.quantity });
+
+        const row = document.createElement('div');
+        row.className = 'p-2 rounded-3 border bg-light-subtle';
+        row.innerHTML =
+          '<div class="d-flex justify-content-between align-items-start gap-2 mb-1">' +
+            '<div class="small fw-semibold text-dark">' + escapeHtml(item.name) + '</div>' +
+            '<button type="button" class="btn-close btn-sm js-remove" data-id="' + item.id + '" aria-label="Remove"></button>' +
+          '</div>' +
+          '<div class="d-flex justify-content-between align-items-center gap-2">' +
+            '<div class="input-group input-group-sm" style="width:112px;">' +
+              '<button type="button" class="btn btn-outline-secondary js-dec" data-id="' + item.id + '">−</button>' +
+              '<input type="number" class="form-control text-center tabular-nums js-qty" data-id="' + item.id + '" min="1" max="' + item.stock + '" value="' + item.quantity + '">' +
+              '<button type="button" class="btn btn-outline-secondary js-inc" data-id="' + item.id + '">+</button>' +
+            '</div>' +
+            '<div class="small text-secondary-pg tabular-nums">' + window.formatINR(item.pricePaise) + ' × ' + item.quantity + '</div>' +
+            '<div class="small fw-bold tabular-nums">' + window.formatINR(lineTotal) + '</div>' +
+          '</div>';
+        cartContainer.appendChild(row);
+      });
+
+      const hasItems = cart.size > 0;
+      cartEmpty.classList.toggle('d-none', hasItems);
+      clearBtn.classList.toggle('d-none', !hasItems);
+      checkoutBtn.disabled = !hasItems;
+      cartUnitsEl.textContent = String(totalUnits);
+      cartTotalEl.textContent = window.formatINR(totalPaise);
+      cartJsonInput.value = JSON.stringify(payload);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function (m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+      });
+    }
+
+    document.querySelectorAll('.js-add-to-cart').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const id = Number(btn.dataset.id);
+        const stock = Number(btn.dataset.stock);
+        if (stock <= 0) return;
+        const existing = cart.get(id);
+        if (existing) {
+          if (existing.quantity < stock) {
+            existing.quantity += 1;
+          }
+        } else {
+          cart.set(id, {
+            id: id,
+            name: btn.dataset.name,
+            pricePaise: Number(btn.dataset.price),
+            stock: stock,
+            quantity: 1
+          });
+        }
+        renderCart();
+      });
+    });
+
+    cartContainer.addEventListener('click', function (e) {
+      const target = e.target;
+      const id = Number(target.dataset.id);
+      if (!id || !cart.has(id)) return;
+      const item = cart.get(id);
+      if (target.classList.contains('js-remove')) {
+        cart.delete(id);
+      } else if (target.classList.contains('js-dec')) {
+        if (item.quantity > 1) item.quantity -= 1;
+        else cart.delete(id);
+      } else if (target.classList.contains('js-inc')) {
+        if (item.quantity < item.stock) item.quantity += 1;
+      }
+      renderCart();
+    });
+
+    cartContainer.addEventListener('change', function (e) {
+      if (!e.target.classList.contains('js-qty')) return;
+      const id = Number(e.target.dataset.id);
+      const item = cart.get(id);
+      if (!item) return;
+      let val = parseInt(e.target.value, 10);
+      if (isNaN(val) || val < 1) val = 1;
+      if (val > item.stock) val = item.stock;
+      item.quantity = val;
+      renderCart();
+    });
+
+    clearBtn.addEventListener('click', function () {
+      cart.clear();
+      renderCart();
+    });
+
+    searchInput.addEventListener('input', filterProducts);
+    catFilter.addEventListener('change', filterProducts);
+
+    checkoutForm.addEventListener('submit', function (e) {
+      if (cart.size === 0) {
+        e.preventDefault();
+        return;
+      }
+      checkoutBtn.disabled = true;
+      checkoutBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Processing Sale...';
+    });
+
+    renderCart();
+  })();
+</script>
+{% endblock %}

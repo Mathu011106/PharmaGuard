@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In — {{ app_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/pharmaguard-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts/inter.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="pg-login-page">
+    <!-- Left Visual Brand Panel -->
+    <section class="pg-login-visual">
+      <div>
+        <div class="d-flex align-items-center gap-3 mb-5">
+          <img src="{{ url_for('static', filename='images/pharmaguard-logo.svg') }}" alt="PharmaGuard logo" width="42" height="42">
+          <div>
+            <div class="fs-4 fw-bold text-white" style="letter-spacing:-0.02em;">PharmaGuard</div>
+            <div class="small" style="color:#8CB6AF;">Smart Stock. Safe Medicines. Smarter Pharmacy.</div>
+          </div>
+        </div>
+
+        <h1 class="fw-bold text-white mb-3" style="font-size:2.1rem; letter-spacing:-0.03em; max-width:440px; line-height:1.18;">
+          Inventory precision built to eliminate expired medicine sales.
+        </h1>
+        <p class="mb-4" style="color:#B4CFCB; max-width:420px; font-size:0.96rem;">
+          Monitor batch expiry timelines, enforce automatic FEFO dispensing, track low-stock thresholds, and maintain complete audit records.
+        </p>
+
+        <img src="{{ url_for('static', filename='images/login-preview.svg') }}" alt="Dashboard preview" class="img-fluid mt-2" style="max-width:420px;">
+      </div>
+
+      <div class="d-flex flex-wrap gap-4 small pt-4" style="color:#8CB6AF; border-top:1px solid rgba(255,255,255,0.1);">
+        <span><i class="bi bi-shield-check text-success me-1"></i> FEFO Protected</span>
+        <span><i class="bi bi-clock-history text-warning me-1"></i> Asia/Kolkata Expiry Clock</span>
+        <span><i class="bi bi-lock text-info me-1"></i> Role-Based Access</span>
+      </div>
+    </section>
+
+    <!-- Right Sign-In Form Panel -->
+    <section class="pg-login-form-side">
+      <div class="pg-login-card">
+        <div class="d-lg-none d-flex align-items-center gap-2 mb-4">
+          <img src="{{ url_for('static', filename='images/pharmaguard-logo.svg') }}" alt="PharmaGuard logo" width="34" height="34">
+          <span class="fs-5 fw-bold" style="color:var(--pg-forest);">PharmaGuard</span>
+        </div>
+
+        <h2 class="fs-4 fw-bold mb-1" style="letter-spacing:-0.02em;">Sign in to your account</h2>
+        <p class="text-secondary-pg small mb-4">
+          {{ pharmacy_settings.pharmacy_name }} — Enter your registered staff credentials to continue.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'danger' else ('warning' if category == 'warning' else ('info' if category == 'info' else 'success')) }} py-2 px-3 small mb-3" role="alert">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('auth.login') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if next_url %}
+            <input type="hidden" name="next" value="{{ next_url }}">
+          {% endif %}
+
+          <div class="mb-3">
+            <label for="email" class="form-label">Email address</label>
+            <input type="email"
+                   class="form-control"
+                   id="email"
+                   name="email"
+                   value="{{ email_value }}"
+                   placeholder="Enter your registered email"
+                   required
+                   autofocus
+                   autocomplete="username">
+          </div>
+
+          <div class="mb-4">
+            <label for="password" class="form-label">Password</label>
+            <div class="input-group">
+              <input type="password"
+                     class="form-control"
+                     id="password"
+                     name="password"
+                     placeholder="Enter your password"
+                     required
+                     autocomplete="current-password">
+              <button type="button"
+                      class="btn btn-outline-secondary"
+                      data-toggle-password="password"
+                      aria-label="Show password">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-pg-primary w-100 justify-content-center py-2">
+            <i class="bi bi-box-arrow-in-right"></i> Sign In
+          </button>
+        </form>
+
+        {% if setup_available %}
+        <div class="mt-4 pt-3 border-top text-center">
+          <div class="small text-secondary-pg mb-2">No administrator account has been registered yet.</div>
+          <a href="{{ url_for('auth.setup') }}" class="btn btn-pg-outline w-100 justify-content-center py-2">
+            <i class="bi bi-person-plus"></i> Create Administrator Account
+          </a>
+        </div>
+        {% else %}
+        <div class="text-center small text-secondary-pg mt-4 pt-3 border-top">
+          Need an account? Contact your pharmacy administrator.
+        </div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
