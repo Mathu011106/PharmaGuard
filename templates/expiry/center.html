@@ -22,7 +22,125 @@
     </a>
   </div>
 </div>
+<!-- Smart Expiry Risk Alert - Member 3 Enhancement -->
 
+{% set risk_units = summary.expired_units + summary.near_expiry_units %}
+{% set total_units = risk_units + summary.safe_units %}
+{% set risk_percentage = (risk_units / total_units * 100) if total_units > 0 else 0 %}
+
+<div class="pg-card mb-4">
+  <div class="pg-card-body">
+
+    <h5 class="fw-bold mb-3">
+      <i class="bi bi-shield-exclamation text-success me-2"></i>
+      Smart Expiry Risk Alert
+    </h5>
+
+    {% if summary.expired_count > 0 %}
+    <div class="alert alert-danger">
+      <strong>
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        Immediate Attention Required
+      </strong>
+
+      <p class="mb-2 mt-1">
+        {{ summary.expired_count }} expired batches detected.
+        Review these batches and ensure they are excluded
+        from saleable inventory.
+      </p>
+
+      <a href="{{ url_for('expiry.center', class='EXPIRED') }}"
+         class="btn btn-sm btn-outline-danger">
+        Review Expired Batches
+      </a>
+    </div>
+    {% endif %}
+
+    {% if summary.critical_count > 0 %}
+    <div class="alert alert-warning">
+      <strong>
+        <i class="bi bi-clock-history me-1"></i>
+        Critical Expiry Warning
+      </strong>
+
+      <p class="mb-2 mt-1">
+        {{ summary.critical_count }} batches expire within
+        30 days. Prioritize eligible stock using FEFO
+        and review supplier return options.
+      </p>
+
+      <a href="{{ url_for('expiry.center', class='CRITICAL') }}"
+         class="btn btn-sm btn-outline-dark">
+        Review Critical Batches
+      </a>
+    </div>
+    {% endif %}
+
+    {% if total_units == 0 %}
+    <div class="alert alert-info">
+      No medicine stock is currently available for expiry analysis.
+    </div>
+
+    {% elif summary.expired_count == 0 and summary.critical_count == 0 %}
+    <div class="alert alert-success">
+      <i class="bi bi-check-circle-fill me-1"></i>
+      No expired or critical batches detected.
+      Continue monitoring upcoming expiry dates.
+    </div>
+    {% endif %}
+
+    <div class="row g-3 mt-2">
+
+      <div class="col-md-6">
+        <div class="border rounded p-3 h-100">
+          <div class="small text-secondary">
+            Inventory Units at Risk
+          </div>
+
+          <h3 class="fw-bold text-danger mt-2">
+            {{ risk_percentage|round(1) }}%
+          </h3>
+
+          <div class="progress" style="height: 10px;">
+            <div class="progress-bar bg-danger"
+                 role="progressbar"
+                 style="width: {{ risk_percentage }}%;"
+                 aria-valuenow="{{ risk_percentage|round(1) }}"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-label="Inventory units at risk">
+            </div>
+          </div>
+
+          <div class="small text-secondary mt-2">
+            {{ risk_units }} of {{ total_units }}
+            held units are expired or near expiry.
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="border rounded p-3 h-100">
+          <div class="small text-secondary">
+            Financial Risk Exposure
+          </div>
+
+          <h3 class="fw-bold text-danger mt-2">
+            {{ summary.total_loss_paise|inr }}
+          </h3>
+
+          <div class="small text-secondary">
+            Review at-risk inventory to minimize
+            medicine wastage and potential financial loss.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- End Smart Expiry Risk Alert -->
 <!-- 5 Classification Cards + Financial Risk Summary -->
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-4 col-xl-2">
@@ -265,7 +383,8 @@
       const transitions = (btn.getAttribute('data-transitions') || '').split(',').filter(Boolean);
 
       document.getElementById('transitionModalForm').action = '/batches/' + batchId + '/status';
-      document.getElementById('tmBatchLabel').innerHTML = '<strong>' + label + '</strong> · Current status: <span class="badge bg-light text-dark border">' + current + '</span>';
+      const batchLabel = document.getElementById('tmBatchLabel');
+      batchLabel.textContent = label + ' · Current status: ' + current;
       const sel = document.getElementById('tmNewStatus');
       sel.innerHTML = '';
       transitions.forEach(function (st) {
